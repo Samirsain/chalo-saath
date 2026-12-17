@@ -69,6 +69,8 @@ try {
   ok('approving a profile picture sets it', r[0]?.photo_url === 'https://x/a.jpg', r);
   r = (await c.query(`select tablename from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('bookings','messages')`)).rows;
   ok('realtime is on for bookings and messages', r.length === 2, r);
+  r = (await c.query(`select bool_and(has_table_privilege('service_role', 'public.' || tablename, 'select, update')) as ok from pg_tables where schemaname = 'public'`)).rows;
+  ok('the admin console (service_role) can read and act on every table', r[0]?.ok === true, r);
   r = await as(U1, `select delete_my_account()`);
   ok('customer can delete their account', !r.error, r);
   r = (await c.query(`select (select count(*)::int from auth.users where id = $1) as login, (select name from customers where id = 'u-test1') as name, (select count(*)::int from bookings where id = 'b-test') as booking`, [U1])).rows[0];
