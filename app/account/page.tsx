@@ -8,6 +8,7 @@ import { Avatar, Badge, Empty, StatusChip } from '@/components/ui';
 import { ACTIVITIES, ME_CUSTOMER, STATUS_LABEL, companion, customer } from '@/lib/data';
 import { inr, when } from '@/lib/format';
 import { shrinkImage } from '@/lib/image';
+import { supabase } from '@/lib/supabase';
 import { price } from '@/lib/rules';
 import { resetDemo, update, useDemo } from '@/lib/store';
 
@@ -190,11 +191,16 @@ export default function Account() {
             )}
           </Section>
 
+          <Section title="Demo data">
+            <p className="text-sm text-muted">Put the sample bookings, chats and photos back the way they started.</p>
+            <button type="button" className="btn-ghost mt-3 min-h-10" onClick={() => { resetDemo(); router.push('/'); }}>Reset demo data</button>
+          </Section>
+
           <Section title="Privacy and your data">
             <p className="text-sm text-muted">Chats and call details are kept for 180 days for safety reviews, then deleted. You can change optional choices or take a copy of your data at any time.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button type="button" className="btn-ghost min-h-10" onClick={download}>Download my data</button>
-              <button type="button" className="btn-ghost min-h-10" onClick={() => { update(() => ({ signedIn: false, verified: false })); router.push('/'); }}>Sign out</button>
+              <button type="button" className="btn-ghost min-h-10" onClick={async () => { await supabase.auth.signOut(); update(() => ({ signedIn: false, verified: false })); router.push('/'); }}>Sign out</button>
             </div>
             <div className="mt-5">
               {!confirmDelete ? (

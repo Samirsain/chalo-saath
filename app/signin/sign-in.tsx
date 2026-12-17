@@ -4,15 +4,16 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Icon } from '@/components/icons';
 import { update, useDemo } from '@/lib/store';
+import { ensureCustomer, supabase } from '@/lib/supabase';
 
-type Step = 'phone' | 'otp' | 'id' | 'selfie' | 'checking' | 'verified' | 'contact';
-const DEMO_OTP = '246810';
+type Step = 'email' | 'otp' | 'id' | 'selfie' | 'checking' | 'verified' | 'contact';
 
 export function SignIn({ next }: { next: string }) {
   const router = useRouter();
   const { verified } = useDemo();
-  const [step, setStep] = useState<Step>('phone');
-  const [phone, setPhone] = useState('');
+  const [step, setStep] = useState<Step>('email');
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
   const [otp, setOtp] = useState('');
   const [err, setErr] = useState('');
   const [contact, setContact] = useState({ name: '', phone: '' });
@@ -26,33 +27,60 @@ export function SignIn({ next }: { next: string }) {
 
   const finish = () => router.push(next);
 
+  async function signedIn(address: string) {
+    await ensureCustomer(address);
+    update(() => ({ signedIn: true }));
+    if (verified) finish(); else { setErr(''); setStep('id'); }
+  }
+
+  // The email also carries a sign-in link; when it is clicked, Supabase opens this page with a session.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session?.user.email && (step === 'email' || step === 'otp')) void signedIn(session.user.email);
+    });
+    return () => data.subscription.unsubscribe();
+  });
+
+  async function sendCode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setErr('Enter your email address.');
+    setBusy(true); setErr('');
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/signin?next=${encodeURIComponent(next)}` } });
+    setBusy(false);
+    if (error) return setErr(error.status === 429 ? 'Too many codes asked for. Wait a minute and try again.' : 'We couldn’t send the code. Check the address and try again.');
+    setStep('otp');
+  }
+
+  async function checkCode(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email, token: otp, type: 'email' });
+    setBusy(false);
+    if (error) return setErr('That code isn’t right or has expired. Ask for a new one.');
+    await signedIn(email);
+  }
+
   return (
     <div className="wrap max-w-lg py-10">
       <div className="card p-6">
-        {step === 'phone' && (
-          <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (!/^[6-9]\d{9}$/.test(phone)) return setErr('Enter a 10-digit Indian mobile number.'); setErr(''); setStep('otp'); }}>
-            <Head title="Sign in with your mobile" text="We’ll send a one-time code by SMS. Your number is never shown to anyone." />
-            <label className="block"><span className="label">Mobile number</span>
-              <span className="flex"><span className="grid place-items-center rounded-l-lg border border-r-0 border-rule bg-paper-2 px-3 text-muted">+91</span>
-                <input className="field rounded-l-none" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={e => setPhone(e.target.value.replace(/\D/g, ''))} /></span>
+        {step === 'email' && (
+          <form className="space-y-4" onSubmit={sendCode}>
+            <Head title="Sign in with your email" text="We’ll email you a 6-digit code. Your email is never shown to anyone." />
+            <label className="block"><span className="label">Email</span>
+              <input className="field" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value.trim()); setErr(''); }} />
             </label>
             {err && <p role="alert" className="text-sm text-error">{err}</p>}
-            <button className="btn-primary w-full">Send code</button>
+            <button className="btn-primary w-full" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</button>
           </form>
         )}
 
         {step === 'otp' && (
-          <form className="space-y-4" onSubmit={e => {
-            e.preventDefault();
-            if (otp !== DEMO_OTP) return setErr('That code isn’t right.');
-            update(() => ({ signedIn: true }));
-            if (verified) finish(); else { setErr(''); setStep('id'); }
-          }}>
-            <Head title="Enter the 6-digit code" text={`Sent to +91 ${phone.slice(0, 2)}xxxxxx${phone.slice(-2)}.`} />
+          <form className="space-y-4" onSubmit={checkCode}>
+            <Head title="Enter the 6-digit code" text={`Sent to ${email}. You can also tap the link in that email.`} />
             <input className="field text-center font-display text-2xl tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => { setOtp(e.target.value.replace(/\D/g, '')); setErr(''); }} aria-label="One-time code" />
-            <p className="text-xs text-muted">Prototype: the code is {DEMO_OTP}.</p>
             {err && <p role="alert" className="text-sm text-error">{err}</p>}
-            <button className="btn-primary w-full" disabled={otp.length !== 6}>Verify</button>
+            <button className="btn-primary w-full" disabled={otp.length !== 6 || busy}>{busy ? 'Checking…' : 'Verify'}</button>
+            <button type="button" className="link w-full text-sm" onClick={() => { setOtp(''); setErr(''); setStep('email'); }}>Use a different email</button>
           </form>
         )}
 
