@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { ME_COMPANION } from '@/lib/data';
 import { useEffect } from 'react';
 import { update, useDemo } from '@/lib/store';
-import { ensureAccount, supabase } from '@/lib/supabase';
+import { findAccount, supabase } from '@/lib/supabase';
 import { Icon, type IconName } from './icons';
 import { Logo } from './ui';
 
@@ -16,10 +16,11 @@ export function SiteHeader() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user.email)
-        void ensureAccount().then(() => update(st => (st.signedIn ? {} : { signedIn: true })));
+        void findAccount().then(kind => { if (kind) update(st => (st.signedIn ? {} : { signedIn: true })); });
     });
     return () => data.subscription.unsubscribe();
   }, []);
+  if (path === '/signin') return null;
   return (
     <header className="sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
       <div className="flex h-14 items-center justify-between gap-4 px-(--gutter)">
