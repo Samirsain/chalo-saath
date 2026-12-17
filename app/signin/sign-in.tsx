@@ -36,7 +36,7 @@ export function SignIn({ next }: { next: string }) {
   // The email also carries a sign-in link; when it is clicked, Supabase opens this page with a session.
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session?.user.email && (step === 'email' || step === 'otp')) void signedIn(session.user.email);
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user.email && (step === 'email' || step === 'otp')) void signedIn(session.user.email);
     });
     return () => data.subscription.unsubscribe();
   });
@@ -65,21 +65,21 @@ export function SignIn({ next }: { next: string }) {
       <div className="card p-6">
         {step === 'email' && (
           <form className="space-y-4" onSubmit={sendCode}>
-            <Head title="Sign in with your email" text="We’ll email you a 6-digit code. Your email is never shown to anyone." />
+            <Head title="Sign in with your email" text="We’ll email you a sign-in link. Your email is never shown to anyone." />
             <label className="block"><span className="label">Email</span>
               <input className="field" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value.trim()); setErr(''); }} />
             </label>
             {err && <p role="alert" className="text-sm text-error">{err}</p>}
-            <button className="btn-primary w-full" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</button>
+            <button className="btn-primary w-full" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
           </form>
         )}
 
         {step === 'otp' && (
           <form className="space-y-4" onSubmit={checkCode}>
-            <Head title="Enter the 6-digit code" text={`Sent to ${email}. You can also tap the link in that email.`} />
+            <Head title="Check your email" text={`We sent a sign-in link to ${email}. Open it on this phone and tap the link. If the email shows a 6-digit code, you can enter it here instead.`} />
             <input className="field text-center font-display text-2xl tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => { setOtp(e.target.value.replace(/\D/g, '')); setErr(''); }} aria-label="One-time code" />
             {err && <p role="alert" className="text-sm text-error">{err}</p>}
-            <button className="btn-primary w-full" disabled={otp.length !== 6 || busy}>{busy ? 'Checking…' : 'Verify'}</button>
+            <button className="btn-primary w-full" disabled={otp.length !== 6 || busy}>{busy ? 'Checking…' : 'Sign in with the code'}</button>
             <button type="button" className="link w-full text-sm" onClick={() => { setOtp(''); setErr(''); setStep('email'); }}>Use a different email</button>
           </form>
         )}
