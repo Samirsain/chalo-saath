@@ -1,28 +1,20 @@
 'use client';
-import Image from 'next/image';
 import { useState } from 'react';
 import { Badge } from '@/components/ui';
 import { ACTIVITIES, ACTIVITY_KEYS, RATE_RANGE, VENUES, companion, type ActivityKey } from '@/lib/data';
-import { Icon } from '@/components/icons';
-import { shrinkImage } from '@/lib/image';
-import type { Photo } from '@/lib/photos';
+import { NewPost, PostGrid, ProfilePicture } from '@/components/profile';
+import { MAX_POSTS } from '@/lib/media';
 import { checkMessage, CLOSE_HOUR, fmtHour, OPEN_HOUR } from '@/lib/rules';
 import { update, useDemo } from '@/lib/store';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const HOURS = Array.from({ length: CLOSE_HOUR - OPEN_HOUR + 1 }, (_, i) => OPEN_HOUR + i);
 
-/** seeded: the photos already on disk for each seeded companion; a new companion starts with none. */
-export function ProfileEditor({ seeded, max }: { seeded: Record<string, Photo[]>; max: number }) {
-  const { profile, posts, me: ids } = useDemo();
-  const photos = seeded[ids.companion] ?? [];
-  const uploaded = posts?.[ids.companion] ?? [];
-  async function addPosts(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = [...(e.target.files ?? [])];
-    e.target.value = '';
-    const added = await Promise.all(files.map(f => shrinkImage(f, 480)));
-    update(st => ({ posts: { ...st.posts, [ids.companion]: [...added, ...(st.posts?.[ids.companion] ?? [])].slice(0, max - photos.length) } }));
-  }
+export function ProfileEditor() {
+  const { profile, media, photo, me: ids } = useDemo();
+  const posts = (media ?? []).filter(p => p.kind === 'post');
+  const pendingFace = (media ?? []).find(p => p.kind === 'avatar' && p.status === 'in_review')?.url;
+  const shown = posts.filter(p => p.status !== 'rejected').length;
   const me = companion(ids.companion)!;
   const cityVenues = VENUES.filter(v => v.city === me.city);
   const [bio, setBio] = useState(profile.bio);
@@ -45,32 +37,14 @@ export function ProfileEditor({ seeded, max }: { seeded: Record<string, Photo[]>
     <form onSubmit={save} className="space-y-6">
       <h1 className="text-2xl">Your profile</h1>
 
-      <Section title={`Photos, ${uploaded.length + photos.length} of ${max}`} note={`3 to ${max} clear, recent photos, fully clothed, in a normal setting. They show as posts on your profile, newest first. Each photo is checked automatically and then by a person.`}>
-        <ul className="grid grid-cols-3 gap-1">
-          {uploaded.length + photos.length < max && (
-            <li>
-              <label className="grid aspect-square cursor-pointer place-items-center rounded-lg border-2 border-dashed border-edge text-sm font-semibold text-teal-700 hover:border-teal has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
-                <input type="file" accept="image/*" multiple className="sr-only" onChange={addPosts} />
-                <span className="flex flex-col items-center gap-1"><Icon name="plus" className="size-6" />Add photo</span>
-              </label>
-            </li>
-          )}
-          {uploaded.map((src, i) => (
-            <li key={src.slice(-24) + i} className="relative aspect-square overflow-hidden rounded-lg bg-cream">
-              <Image src={src} alt={`Your photo ${i + 1}`} fill sizes="160px" className="object-cover" />
-              <span className="absolute top-1.5 left-1.5"><Badge tone="marigold">In review</Badge></span>
-              <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => update(st => ({ posts: { ...st.posts, [ids.companion]: (st.posts?.[ids.companion] ?? []).filter((_, j) => j !== i) } }))}
-                className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-ink/75 text-accent-ink active:opacity-70"><Icon name="close" className="size-4" /></button>
-            </li>
-          ))}
-          {photos.map((p, i) => (
-            <li key={p.src} className="relative aspect-square overflow-hidden rounded-lg bg-cream">
-              <Image src={p.src} alt={`Your photo ${uploaded.length + i + 1}`} fill sizes="160px" className="object-cover object-top" />
-              <span className="absolute top-1.5 left-1.5">{p.ago === 'today' ? <Badge tone="marigold">In review</Badge> : <Badge tone="ok">Approved</Badge>}</span>
-            </li>
-          ))}
-        </ul>
-        {uploaded.length + photos.length < 3 && <p className="mt-3 text-sm text-marigold-ink">Add at least {3 - uploaded.length - photos.length} more {3 - uploaded.length - photos.length === 1 ? 'photo' : 'photos'} before your profile can go live.</p>}
+      <Section title="Profile picture and posts" note={`A clear, recent photo of your face, and 3 to ${MAX_POSTS} posts: fully clothed, in a normal setting. A person checks each one before customers see it.`}>
+        <div className="mb-4 flex items-center gap-4">
+          <ProfilePicture name={me.name} tint={me.tint} src={photo} pending={pendingFace} own />
+          <p className="text-sm text-muted">Tap your picture to change it.</p>
+        </div>
+        <PostGrid posts={posts} name={me.name} own empty={<p className="rounded-lg bg-paper-2 p-4 text-sm text-muted">No posts yet.</p>} />
+        <div className="mt-3"><NewPost count={posts.length} /></div>
+        {shown < 3 && <p className="mt-3 text-sm text-marigold-ink">Add at least {3 - shown} more {3 - shown === 1 ? 'post' : 'posts'} before your profile can go live.</p>}
       </Section>
 
       <Section title="Bio" note="No contact details, social handles or links. Every change is reviewed before it shows.">

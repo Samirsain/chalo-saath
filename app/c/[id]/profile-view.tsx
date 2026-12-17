@@ -1,14 +1,14 @@
 'use client';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
-import { Avatar, Badge, RuleNote, VerifiedBadges } from '@/components/ui';
+import { PostGrid, ProfilePicture } from '@/components/profile';
+import { Badge, RuleNote, VerifiedBadges } from '@/components/ui';
 import { ACTIVITIES, CITIES, type ActivityKey, type Companion } from '@/lib/data';
 import { inr } from '@/lib/format';
 import type { Photo } from '@/lib/photos';
 import { fmtHour } from '@/lib/rules';
-import { useDemo } from '@/lib/store';
+import { useDemo, useNow } from '@/lib/store';
 import { AskQuestion } from './parts';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -16,16 +16,18 @@ const TABS = ['Posts', 'About', 'Reviews'] as const;
 
 /** A companion's profile, app style: photo and figures, then their posts, details and reviews. Photos blur for guests. */
 export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
-  const { signedIn, posts } = useDemo();
+  const { signedIn } = useDemo();
+  const now = useNow();
   const [tab, setTab] = useState<(typeof TABS)[number]>('Posts');
   const acts = Object.entries(c.activities) as [ActivityKey, number][];
-  const all = [...(posts?.[c.id] ?? []), ...photos.map(p => p.src)];
+  // Approved posts from the database; the local design review shows the sample photos instead.
+  const all = c.posts ?? photos.map((p, i) => ({ url: p.src, caption: null, at: now - i * 864e5 }));
 
   return (
     <div className="pt-6">
       <header className="px-(--gutter)">
         <div className="flex items-center gap-5">
-          <Avatar name={c.name} tint={c.tint} size="size-20 text-3xl" blurred={!signedIn} src={all[0]} />
+          <ProfilePicture name={c.name} tint={c.tint} src={c.photo ?? all[0]?.url} blurred={!signedIn} />
           <dl className="grid flex-1 grid-cols-3 text-center">
             {[['Rating', c.rating.toFixed(1)], ['Outings', String(c.outings)], ['Replies in', `${c.responseMins} min`]].map(([k, v]) => (
               <div key={k} className="flex flex-col-reverse">
@@ -51,23 +53,11 @@ export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
 
       {tab === 'Posts' && (
         <section role="tabpanel" aria-label="Posts" className="relative pt-0.5">
-          {all.length === 0 ? (
-            <p className="px-(--gutter) py-10 text-center text-sm text-muted">No photos yet. New photos show here after a person checks them.</p>
-          ) : (
-            <>
-              <ul className="grid grid-cols-3 gap-0.5">
-                {all.map((src, i) => (
-                  <li key={src.slice(-24) + i} className="relative aspect-square overflow-hidden bg-cream">
-                    <Image src={src} alt={`${c.name}, photo ${i + 1}`} fill sizes="160px" className={`object-cover object-top ${signedIn ? '' : 'scale-110 blur-md'}`} />
-                  </li>
-                ))}
-              </ul>
-              {!signedIn && (
-                <div className="absolute inset-0 grid place-items-center bg-ink/20 p-4">
-                  <Link href={`/signin?next=/c/${c.id}`} className="btn-ghost">Sign in to see photos</Link>
-                </div>
-              )}
-            </>
+          <PostGrid posts={all} name={c.name} blurred={!signedIn} empty={<p className="px-(--gutter) py-10 text-center text-sm text-muted">No posts yet. New photos show here after a person checks them.</p>} />
+          {!signedIn && all.length > 0 && (
+            <div className="absolute inset-0 grid place-items-center bg-ink/20 p-4">
+              <Link href={`/signin?next=/c/${c.id}`} className="btn-ghost">Sign in to see photos</Link>
+            </div>
           )}
         </section>
       )}

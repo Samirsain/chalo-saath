@@ -1,3 +1,4 @@
+import type { Post } from './media';
 // Sample data for the clickable prototype. Every person here is fictional.
 import { atIST } from './rules';
 
@@ -50,6 +51,8 @@ export type Companion = {
   responseMins: number; cancelRate: number; police: boolean; tint: string;
   availability: ([number, number] | null)[]; // Mon..Sun, hours
   reviews: Review[];
+  photo?: string; // approved profile picture
+  posts?: { url: string; caption: string | null; at: number }[]; // approved posts, newest first
 };
 
 const WEEKEND: ([number, number] | null)[] = [null, null, null, [17, 21], [17, 21], [9, 20], [9, 20]];
@@ -132,9 +135,9 @@ export type State = {
   syncError?: string;
   signedIn: boolean;
   verified: boolean;
-  photo?: string; // the customer's own profile photo; the prototype keeps it on this device as a small JPEG data URL
-  photos?: string[]; // photos the customer uploads to their profile, newest first, same on-device storage
-  posts?: Record<string, string[]>; // photos each companion uploads, by companion id, newest first, same on-device storage
+  photo?: string; // the signed-in person's approved profile picture
+  bio?: string; // a customer's short bio
+  media?: Post[]; // the signed-in person's own pictures and posts, including those in review
   emergency: { name: string; phone: string } | null;
   bookings: Booking[];
   messages: Message[];

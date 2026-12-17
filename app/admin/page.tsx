@@ -1,14 +1,15 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Badge, Empty } from '@/components/ui';
 import { ACTIVITIES, CITIES, STATUS_LABEL, type ActivityKey, type CityKey, type Status } from '@/lib/data';
 import { adminDb } from '@/lib/admin-db';
-import { adminLogout, decideReport, resolveSos, setCompanionLive } from './actions';
+import { adminLogout, decideReport, resolveSos, reviewPhoto, setCompanionLive } from './actions';
 
 export const metadata = { title: 'Admin console' };
 export const dynamic = 'force-dynamic'; // always the live queues
 
 type Row = Record<string, unknown>;
-const TABS = [['safety', 'Reports and SOS'], ['companions', 'Companions'], ['bookings', 'Bookings'], ['overview', 'Overview']] as const;
+const TABS = [['safety', 'Reports and SOS'], ['photos', 'Photos'], ['companions', 'Companions'], ['bookings', 'Bookings'], ['overview', 'Overview']] as const;
 type Tab = (typeof TABS)[number][0];
 const at = (t: unknown) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(String(t)));
 const age = (dob: unknown) => (dob ? Math.floor((Date.now() - Date.parse(String(dob))) / 31_557_600_000) : null);
@@ -25,13 +26,15 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   );
 
   // ponytail: whole-table reads, fine for the first cities; page and filter in SQL once these reach thousands
-  const [{ data: reports }, { data: sos }, { data: comps }, { data: custs }, { data: bookings }] = await Promise.all([
+  const [{ data: reports }, { data: sos }, { data: comps }, { data: custs }, { data: bookings }, { data: photos }] = await Promise.all([
     db.from('reports').select('*').order('created_at', { ascending: false }),
     db.from('sos_events').select('*').order('created_at', { ascending: false }),
     db.from('companions').select('id, name, city, dob, gender, activities, bio, live, user_id, outings, rating, created_at').order('created_at', { ascending: false }),
     db.from('customers').select('id, name, created_at'),
     db.from('bookings').select('id, customer_id, companion_id, activity, start_at, hours, rate, status, created_at').order('created_at', { ascending: false }).limit(50),
+    db.from('media').select('*').eq('status', 'in_review').order('created_at'),
   ]);
+  const queue = (photos ?? []) as Row[];
   const names = new Map<string, string>([...((comps ?? []) as Row[]), ...((custs ?? []) as Row[])].map(r => [r.id as string, String(r.name)]));
   const nameOf = (id: unknown) => names.get(String(id)) ?? String(id);
   const openReports = ((reports ?? []) as Row[]).filter(r => r.status === 'open');
@@ -41,7 +44,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   const live = people.filter(c => c.live);
 
   return (
-    <Shell tab={tab} counts={{ safety: openReports.length + openSos.length, companions: pending.length }}>
+    <Shell tab={tab} counts={{ safety: openReports.length + openSos.length, photos: queue.length, companions: pending.length }}>
       {tab === 'safety' && (
         <div className="space-y-8">
           <Section title="SOS alerts" note="Call the person first, then 112 if they don’t answer.">
@@ -70,6 +73,29 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
             ))}
           </Section>
         </div>
+      )}
+
+      {tab === 'photos' && (
+        <Section title="Photos waiting for review" note="Approve only clear, fully clothed photos in a normal setting, with no contact details. Oldest first.">
+          {queue.length === 0 ? <Empty icon="check" title="No photos waiting" /> : (
+            <li className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              {queue.map(m => (
+                <div key={m.id as string} className="card overflow-hidden">
+                  <span className="relative block aspect-square bg-cream"><Image src={m.url as string} alt={`${m.kind === 'avatar' ? 'Profile picture' : 'Post'} from ${nameOf(m.owner_id)}`} fill sizes="300px" className="object-cover" /></span>
+                  <div className="space-y-2 p-3">
+                    <p className="text-sm font-semibold text-ink">{nameOf(m.owner_id)}, {m.kind === 'avatar' ? 'profile picture' : 'post'}</p>
+                    {m.caption ? <p className="text-sm text-ink-2">{String(m.caption)}</p> : null}
+                    <form action={reviewPhoto} className="flex gap-2">
+                      <input type="hidden" name="id" value={m.id as string} />
+                      <button name="status" value="approved" className="btn-primary min-h-10 flex-1">Approve</button>
+                      <button name="status" value="rejected" className="btn-ghost min-h-10">Reject</button>
+                    </form>
+                  </div>
+                </div>
+              ))}
+            </li>
+          )}
+        </Section>
       )}
 
       {tab === 'companions' && (

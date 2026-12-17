@@ -49,6 +49,24 @@ try {
   ok('companion cannot send as the customer', !!r.error, r);
   r = await as(U2, `select count(*)::int as n from customers where id = 'u-test1'`);
   ok('companion sees the customer who booked them', r[0]?.n === 1, r);
+  r = await as(U2, `update companions set live = true where id = 'c-test2'`);
+  ok('companion cannot approve themselves', !!r.error, r);
+  r = await as(U2, `update companions set bio = 'Hello' where id = 'c-test2'`);
+  ok('companion can edit their bio', !r.error, r);
+  r = await as(U1, `update customers set verified = true where id = 'u-test1'`);
+  ok('customer cannot mark themselves verified', !!r.error, r);
+  r = await as(U1, `insert into media (owner_kind, owner_id, url, kind, status) values ('customer', 'u-test1', 'https://x/a.jpg', 'avatar', 'approved')`);
+  ok('nobody can post a pre-approved photo', !!r.error, r);
+  r = await as(U1, `insert into media (owner_kind, owner_id, url, kind) values ('customer', 'u-test1', 'https://x/a.jpg', 'avatar') returning id`);
+  ok('customer adds a profile picture for review', !r.error && r.length === 1, r);
+  const mid = r[0]?.id;
+  r = await as(U2, `select count(*)::int as n from media where id = $1`, [mid]);
+  ok('others cannot see a photo in review', r[0]?.n === 0, r);
+  r = await as(U1, `update media set status = 'approved' where id = $1 returning id`, [mid]);
+  ok('owner cannot approve their own photo', !!r.error || r.length === 0, r);
+  await c.query(`update media set status = 'approved' where id = $1`, [mid]); // as the admin console does
+  r = (await c.query(`select photo_url from customers where id = 'u-test1'`)).rows;
+  ok('approving a profile picture sets it', r[0]?.photo_url === 'https://x/a.jpg', r);
   r = (await c.query(`select tablename from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('bookings','messages')`)).rows;
   ok('realtime is on for bookings and messages', r.length === 2, r);
   r = await as(U1, `select delete_my_account()`);

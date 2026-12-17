@@ -5,6 +5,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { register, type Booking, type Customer, type Message, type State } from './data';
 import { toCompanion } from './directory';
+import { loadMine } from './media';
 import { setLocal, snapshot } from './store';
 import { supabase } from './supabase';
 
@@ -30,7 +31,7 @@ let channel: RealtimeChannel | null = null;
 /** Signed out: no bookings, no chat. */
 export function goGuest() {
   void channel?.unsubscribe(); channel = null;
-  setLocal({ live: false, signedIn: false, verified: false, me: { customer: '', companion: '' }, bookings: [], messages: [], reports: [], sos: [], questions: {}, blocked: [] });
+  setLocal({ live: false, signedIn: false, verified: false, photo: undefined, bio: undefined, media: [], me: { customer: '', companion: '' }, bookings: [], messages: [], reports: [], sos: [], questions: {}, blocked: [] });
 }
 
 /** Signed in with an account: load their bookings, chat, questions and blocks, then listen for changes. Returns false when they have no account yet. */
@@ -57,11 +58,12 @@ export async function goLive(): Promise<boolean> {
     live: true, signedIn: true,
     verified: true, // ponytail: ID and selfie checks aren't built yet, so any account may book; gate on customers.verified once KYC ships
     me: { customer: (cu?.id as string) ?? '', companion: (co?.id as string) ?? '' },
+    photo: ((cu ?? co)?.photo_url as string) ?? undefined, bio: (cu?.bio as string) ?? '',
     ...(co ? { profile: { bio: (co.bio as string) ?? '', rates: (co.activities as State['profile']['rates']) ?? {}, availability: (co.availability as State['profile']['availability'])?.length ? co.availability as State['profile']['availability'] : Array(7).fill(null), minOutings: (co.min_outings as number) ?? 0, online: co.online !== false, venues: (co.venue_ids as string[]) ?? undefined, bioPending: !!co.bio_pending } } : {}),
     bookings: rows.map((r, i) => toBooking(r, codes[i])), messages: ((msgs ?? []) as Row[]).map(toMessage),
     reports: [], sos: [], blocked: ((bl ?? []) as Row[]).map(r => r.booking_id as string), syncError: undefined,
   });
-  await loadQuestions();
+  await Promise.all([loadQuestions(), loadMine()]);
   listen();
   return true;
 }

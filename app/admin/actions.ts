@@ -53,3 +53,9 @@ export async function resolveSos(form: FormData) {
   await d.from('sos_events').update({ resolved_at: new Date().toISOString(), timeline: [...((data?.timeline as string[]) ?? []), `${at} Safety team confirmed the user is safe`] }).eq('id', id(form));
   done();
 }
+
+export async function reviewPhoto(form: FormData) {
+  const status = form.get('status') === 'approved' ? 'approved' : 'rejected';
+  await (await db()).from('media').update({ status }).eq('id', id(form)); // approving a profile picture sets it (trigger media_avatar)
+  done();
+}

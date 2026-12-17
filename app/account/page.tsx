@@ -3,35 +3,28 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Icon } from '@/components/icons';
-import { Avatar, Badge, Empty, StatusChip } from '@/components/ui';
+import { Badge, Empty, StatusChip } from '@/components/ui';
 import { ACTIVITIES, STATUS_LABEL, companion, customer } from '@/lib/data';
 import { when } from '@/lib/format';
-import { shrinkImage } from '@/lib/image';
+import { NewPost, PostGrid, ProfilePicture } from '@/components/profile';
+import { saveBio } from '@/lib/media';
+import { checkMessage } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import { update, useDemo } from '@/lib/store';
 
-const TABS = ['Outings', 'Photos', 'Settings'] as const;
-const MAX_PHOTOS = 9;
-
-async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
-  const file = e.target.files?.[0];
-  e.target.value = '';
-  if (file) { const photo = await shrinkImage(file, 256); update(() => ({ photo })); }
-}
-
-async function addPhotos(e: React.ChangeEvent<HTMLInputElement>) {
-  const files = [...(e.target.files ?? [])];
-  e.target.value = '';
-  const added = await Promise.all(files.map(f => shrinkImage(f, 480)));
-  update(s => ({ photos: [...added, ...(s.photos ?? [])].slice(0, MAX_PHOTOS) }));
-}
+const TABS = ['Posts', 'Outings', 'Settings'] as const;
 
 export default function Account() {
   const router = useRouter();
   const s = useDemo();
   const me = customer(s.me.customer);
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Outings');
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Posts');
+  const [editBio, setEditBio] = useState(false);
+  const [bio, setBio] = useState('');
+  const [bioErr, setBioErr] = useState('');
+  const posts = (s.media ?? []).filter(p => p.kind === 'post');
+  const pendingFace = (s.media ?? []).find(p => p.kind === 'avatar' && p.status === 'in_review')?.url;
+  const bioCheck = checkMessage(bio);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(s.emergency?.name ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -49,15 +42,15 @@ export default function Account() {
 
   return (
     <div className="pt-6">
-      {/* Profile header: photo and three figures, then the name and badges */}
+      {/* Profile header, social style: picture and three figures, then the name, bio and actions */}
       <header className="px-(--gutter)">
         <div className="flex items-center gap-5">
-          <Avatar name={me.name} tint="var(--color-teal)" size="size-20 text-3xl" src={s.photo} />
+          <ProfilePicture name={me.name} tint="var(--color-teal)" src={s.photo} pending={pendingFace} own={s.live} />
           <dl className="grid flex-1 grid-cols-3 text-center">
             {[
-              ['Outings', String(mine.length)],
+              ['Posts', String(posts.filter(p => p.status === 'approved').length)],
+              ['Outings', String(mine.filter(b => b.status === 'completed' || b.status === 'paid_out').length)],
               ['Rating', me.rating == null ? 'New' : me.rating.toFixed(1)],
-              ['Days here', String(me.joinedDaysAgo)],
             ].map(([k, v]) => (
               <div key={k} className="flex flex-col-reverse">
                 <dt className="text-xs text-muted">{k}</dt>
@@ -67,21 +60,38 @@ export default function Account() {
           </dl>
         </div>
         <h1 className="mt-4 text-section">{me.name}</h1>
+        {editBio ? (
+          <form className="mt-2 space-y-2" onSubmit={async e => {
+            e.preventDefault();
+            if (bioCheck.action === 'block') return;
+            const r = await saveBio(bio);
+            if (r) return setBioErr(r);
+            setEditBio(false);
+          }}>
+            <label className="block"><span className="label">Bio</span>
+              <textarea className="field min-h-20 py-2" maxLength={160} value={bio} autoFocus onChange={e => { setBio(e.target.value); setBioErr(''); }} aria-invalid={bioCheck.action === 'block'} aria-describedby="bio-note" />
+            </label>
+            <p id="bio-note" className={`text-sm ${bioCheck.action === 'block' ? 'text-error' : 'text-muted'}`}>{bioCheck.action === 'block' ? bioCheck.reason : `${160 - bio.length} characters left. No numbers, handles or links.`}</p>
+            {bioErr && <p role="alert" className="text-sm text-error">{bioErr}</p>}
+            <div className="flex gap-2"><button className="btn-primary min-h-10" disabled={bioCheck.action === 'block'}>Save</button><button type="button" className="btn-ghost min-h-10" onClick={() => setEditBio(false)}>Cancel</button></div>
+          </form>
+        ) : (
+          <p className="mt-1 text-pretty text-ink-2">{s.bio || (s.live ? 'Add a short bio so companions know a little about you.' : '')}</p>
+        )}
         <p className="mt-2 flex flex-wrap gap-1.5">
           {s.signedIn ? <Badge icon="check">18+ confirmed</Badge> : <Badge tone="marigold" icon="clock">Not signed in</Badge>}
+          {me.joinedDaysAgo > 0 && <Badge tone="muted">Joined {me.joinedDaysAgo} {me.joinedDaysAgo === 1 ? 'day' : 'days'} ago</Badge>}
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <label className="btn-ghost min-h-10 cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
-            <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
-            {s.photo ? 'Change photo' : 'Add a photo'}
-          </label>
-          <Link href="/explore" className="btn-primary min-h-10">Book an outing</Link>
-        </div>
-        {s.photo && <button type="button" className="link mt-2 text-sm active:opacity-70" onClick={() => update(() => ({ photo: undefined }))}>Remove photo</button>}
+        {s.live && !editBio && (
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" className="btn-ghost min-h-10" onClick={() => { setBio(s.bio ?? ''); setEditBio(true); }}>Edit profile</button>
+            <NewPost count={posts.length} />
+          </div>
+        )}
       </header>
 
       {/* Tabs */}
-      <div role="tablist" aria-label="Your account" className="mt-6 grid grid-cols-4 border-b border-rule">
+      <div role="tablist" aria-label="Your account" className="mt-6 grid grid-cols-3 border-b border-rule">
         {TABS.map(t => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={`-mb-px min-h-12 border-b-2 text-sm font-semibold transition-colors duration-(--dur-micro) ${tab === t ? 'border-teal text-teal-700' : 'border-transparent text-muted hover:text-ink'}`}>
@@ -114,27 +124,14 @@ export default function Account() {
         </section>
       )}
 
-      {tab === 'Photos' && (
-        <section role="tabpanel" aria-label="Photos" className="pt-0.5">
-          <ul className="grid grid-cols-3 gap-0.5">
-            {(s.photos?.length ?? 0) < MAX_PHOTOS && (
-              <li>
-                <label className="grid aspect-square cursor-pointer place-items-center bg-paper-2 text-sm font-semibold text-teal-700 hover:bg-teal-50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus">
-                  <input type="file" accept="image/*" multiple className="sr-only" onChange={addPhotos} />
-                  <span className="flex flex-col items-center gap-1"><Icon name="plus" className="size-6" />Add photo</span>
-                </label>
-              </li>
-            )}
-            {(s.photos ?? []).map((src, i) => (
-              <li key={src.slice(-24) + i} className="relative aspect-square overflow-hidden bg-cream">
-                <Image src={src} alt={`Your photo ${i + 1}`} fill sizes="160px" className="object-cover" />
-                <span className="absolute top-1.5 left-1.5"><Badge tone="marigold">In review</Badge></span>
-                <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => update(st => ({ photos: (st.photos ?? []).filter((_, j) => j !== i) }))}
-                  className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-ink/75 text-accent-ink active:opacity-70"><Icon name="close" className="size-4" /></button>
-              </li>
-            ))}
-          </ul>
-          <p className="px-(--gutter) pt-3 text-xs text-muted">Up to {MAX_PHOTOS} photos, fully clothed, in a normal setting. A person checks each one before anyone else sees it.</p>
+      {tab === 'Posts' && (
+        <section role="tabpanel" aria-label="Posts" className="pt-0.5">
+          <PostGrid posts={posts} name={me.name} own empty={
+            <div className="px-(--gutter) py-10 text-center">
+              <p className="font-semibold text-ink">No posts yet</p>
+              <p className="mt-1 text-sm text-muted">Share a photo from an outing. Fully clothed, in a normal setting. A person checks each one first.</p>
+            </div>
+          } />
         </section>
       )}
 

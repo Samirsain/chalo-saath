@@ -10,6 +10,7 @@ export const toCompanion = (r: Row): Companion => ({
   bio: (r.bio as string) ?? '', rating: Number(r.rating ?? 0), outings: (r.outings as number) ?? 0, responseMins: (r.response_mins as number) ?? 0,
   cancelRate: (r.cancel_rate as number) ?? 0, police: !!r.police, tint: (r.tint as string) ?? '#037D70',
   availability: (r.availability as Companion['availability']) ?? [], reviews: (r.reviews as Companion['reviews']) ?? [],
+  photo: (r.photo_url as string) ?? undefined,
 });
 
 const review = !!process.env.NEXT_PUBLIC_REVIEW_DEMO; // local design review shows the sample people
@@ -23,6 +24,10 @@ export async function getCompanions(): Promise<Companion[]> {
 
 export async function getCompanion(id: string): Promise<Companion | undefined> {
   if (review) return COMPANIONS.find(c => c.id === id);
-  const { data } = await supabase.from('companions').select('*').eq('id', id).eq('live', true).maybeSingle();
-  return data ? toCompanion(data) : undefined;
+  const [{ data }, { data: posts }] = await Promise.all([
+    supabase.from('companions').select('*').eq('id', id).eq('live', true).maybeSingle(),
+    supabase.from('media').select('url, caption, created_at').eq('owner_kind', 'companion').eq('owner_id', id).eq('kind', 'post').eq('status', 'approved').order('created_at', { ascending: false }),
+  ]);
+  if (!data) return undefined;
+  return { ...toCompanion(data), posts: ((posts ?? []) as Row[]).map(p => ({ url: p.url as string, caption: (p.caption as string) ?? null, at: Date.parse(String(p.created_at)) })) };
 }
