@@ -110,7 +110,7 @@ export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
 
       {tab === 'Reviews' && (
         <section role="tabpanel" aria-label="Reviews" className="px-(--gutter)">
-          <p className="pt-4 text-xs text-muted">Sample reviews for the prototype.</p>
+          <p className="pt-4 text-xs text-muted">Sample reviews, shown until real outings are rated.</p>
           {c.reviews.length === 0 ? <p className="py-6 text-ink-2">No reviews yet. {c.name} is new to Chalo Saath.</p> : (
             <ul className="divide-y divide-rule">
               {c.reviews.map(r => (

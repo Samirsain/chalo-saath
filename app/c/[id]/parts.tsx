@@ -13,8 +13,9 @@ export function ProfileAvatar({ name, tint }: { name: string; tint: string }) {
 
 /** Up to 3 short, text-only questions before booking, through the same filter as chat. */
 export function AskQuestion({ id, name }: { id: string; name: string }) {
-  const { questions, signedIn } = useDemo();
+  const { questions, answers, signedIn } = useDemo();
   const sent = questions[id] ?? [];
+  const replies = answers?.[id] ?? [];
   const [text, setText] = useState('');
   const [note, setNote] = useState<{ tone: 'error' | 'warn'; text: string } | null>(null);
   const left = PRE_BOOKING_QUESTIONS - sent.length;
@@ -34,8 +35,13 @@ export function AskQuestion({ id, name }: { id: string; name: string }) {
       <p className="mt-1 text-sm text-muted">About the activity only. Up to {PRE_BOOKING_QUESTIONS} short messages, text only.</p>
       {sent.length > 0 && (
         <ul className="mt-3 space-y-2">
-          {sent.map((q, i) => <li key={i} className="ml-6 rounded-xl rounded-br-sm bg-teal px-3 py-2 text-sm text-accent-ink">{q}</li>)}
-          <li className="text-xs text-muted">{name} will reply here. Replies are prototype-only.</li>
+          {sent.map((q, i) => (
+            <li key={i} className="space-y-2">
+              <p className="ml-6 rounded-xl rounded-br-sm bg-teal px-3 py-2 text-sm text-accent-ink">{q}</p>
+              {replies[i] ? <p className="mr-6 rounded-xl rounded-bl-sm border border-rule bg-paper-2 px-3 py-2 text-sm text-ink"><span className="block text-xs text-muted">{name}</span>{replies[i]}</p>
+                : <p className="text-right text-xs text-muted">Waiting for {name}’s reply</p>}
+            </li>
+          ))}
         </ul>
       )}
       {!signedIn ? (

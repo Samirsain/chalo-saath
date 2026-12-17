@@ -3,13 +3,23 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
-import { Avatar, Badge, RuleNote } from '@/components/ui';
+import { Avatar, Badge } from '@/components/ui';
 import { ACTIVITIES, VENUES, type ActivityKey, type Companion } from '@/lib/data';
 import { clock, hoursLabel, inr, span } from '@/lib/format';
 import { ACCEPT_WINDOW_H, fmtHour, price, slotProblem } from '@/lib/rules';
 import { uid, update, useDemo, useNow } from '@/lib/store';
 
 const IST = 5.5 * 36e5;
+
+/** The first day from tomorrow (up to a week) the companion is free, at their first free hour (8am at the earliest). */
+function firstFree(c: Companion) {
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date(Date.now() + IST + i * 864e5);
+    const slot = c.availability[(d.getUTCDay() + 6) % 7];
+    if (slot) return { date: d.toISOString().slice(0, 10), start: Math.max(slot[0], 8) * 60 };
+  }
+  return { date: new Date(Date.now() + IST + 864e5).toISOString().slice(0, 10), start: 10 * 60 };
+}
 const DAY_NAMES = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
 const TIMES = Array.from({ length: 27 }, (_, i) => 8 * 60 + i * 30); // 8:00..21:00
 
@@ -19,8 +29,9 @@ export function BookFlow({ c }: { c: Companion }) {
   const { signedIn, verified, me } = useDemo();
   const acts = Object.entries(c.activities) as [ActivityKey, number][];
   const [activity, setActivity] = useState<ActivityKey>(acts[0][0]);
-  const [date, setDate] = useState(() => new Date(Date.now() + IST + 864e5).toISOString().slice(0, 10));
-  const [start, setStart] = useState(10 * 60);
+  const [first] = useState(() => firstFree(c));
+  const [date, setDate] = useState(first.date);
+  const [start, setStart] = useState(first.start);
   const [hours, setHours] = useState(2);
   const [venueId, setVenueId] = useState('');
   const [agree, setAgree] = useState(false);
@@ -56,7 +67,7 @@ export function BookFlow({ c }: { c: Companion }) {
 
   return (
     <div className="wrap pb-36 pt-8">
-      <Link href={`/c/${c.id}`} className="link text-sm">← Back to {c.name}</Link>
+      <Link href={`/c/${c.id}`} className="link inline-flex items-center gap-1.5 text-sm"><Icon name="arrow" className="size-4 rotate-180" />Back to {c.name}</Link>
       <div className="mt-3 mb-8 flex items-center gap-3">
         <Avatar name={c.name} tint={c.tint} size="size-12" />
         <h1 className="text-3xl">Book an outing with {c.name}</h1>
@@ -113,7 +124,7 @@ export function BookFlow({ c }: { c: Companion }) {
             <p className="mt-3 text-xs text-muted">Know a good public place that isn’t listed? Suggest it from your account; our team approves it before use.</p>
           </Step>
 
-          <Step n={4} title="Check and pay">
+          <Step n={4} title="Check and send">
             <label className="flex cursor-pointer gap-3 rounded-xl bg-teal-50 p-4 text-sm text-ink">
               <input type="checkbox" className="mt-0.5 size-4 accent-teal" checked={agree} onChange={e => setAgree(e.target.checked)} />
               <span>I understand this outing is public and platonic, stays at the venue above, and that requests for anything else end my account.</span>
@@ -135,10 +146,7 @@ export function BookFlow({ c }: { c: Companion }) {
               <Line k={`${inr(rate)} × ${hoursLabel(hours)}`} v={inr(p.subtotal)} />
               <Line k="Pay at the meetup" v={inr(p.total)} strong />
             </dl>
-            <p className="text-xs text-muted">Nothing is paid now. Pay {c.name} in person at the meetup, by UPI QR or cash, after the start code. Cancel any time before the outing.</p>
-            <RuleNote />
-            <button onClick={pay} className="btn-primary hidden w-full">Send request</button>
-            {tried && !ready && <p role="alert" className="hidden text-sm text-error">{timeProblem ?? venueProblem ?? 'Please confirm the outing rules.'}</p>}
+            <p className="text-xs text-muted">Cancel any time before the outing.</p>
           </div>
         </aside>
       </div>

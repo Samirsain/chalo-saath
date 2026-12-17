@@ -14,6 +14,7 @@ export function SiteHeader() {
   const { signedIn, syncError } = useDemo();
   // One place notices the session, wherever a sign-in or confirm link lands: load the real account, or show a signed-out app.
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_REVIEW_DEMO) return; // local design review only: keep the sample data, skip Supabase
     void loadCompanions();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) goGuest();

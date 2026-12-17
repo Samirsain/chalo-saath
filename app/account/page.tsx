@@ -6,13 +6,12 @@ import { useState } from 'react';
 import { Icon } from '@/components/icons';
 import { Avatar, Badge, Empty, StatusChip } from '@/components/ui';
 import { ACTIVITIES, STATUS_LABEL, companion, customer } from '@/lib/data';
-import { inr, when } from '@/lib/format';
+import { when } from '@/lib/format';
 import { shrinkImage } from '@/lib/image';
 import { supabase } from '@/lib/supabase';
-import { price } from '@/lib/rules';
 import { update, useDemo } from '@/lib/store';
 
-const TABS = ['Outings', 'Photos', 'Payments', 'Settings'] as const;
+const TABS = ['Outings', 'Photos', 'Settings'] as const;
 const MAX_PHOTOS = 9;
 
 async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -39,7 +38,6 @@ export default function Account() {
   const [deleting, setDeleting] = useState(false);
   const [deleteErr, setDeleteErr] = useState('');
   const mine = s.bookings.filter(b => b.customerId === s.me.customer).sort((a, b) => b.startAt - a.startAt);
-  const paid = mine.filter(b => !['requested'].includes(b.status));
   const blockedBookings = s.bookings.filter(b => s.blocked.includes(b.id));
 
   function download() {
@@ -137,23 +135,6 @@ export default function Account() {
             ))}
           </ul>
           <p className="px-(--gutter) pt-3 text-xs text-muted">Up to {MAX_PHOTOS} photos, fully clothed, in a normal setting. A person checks each one before anyone else sees it.</p>
-        </section>
-      )}
-
-      {tab === 'Payments' && (
-        <section role="tabpanel" aria-label="Payments" className="px-(--gutter) pt-2">
-          <ul className="divide-y divide-rule text-sm">
-            {paid.map(b => {
-              const p = price(b.rate, b.hours);
-              return (
-                <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-                  <span className="flex-1">{ACTIVITIES[b.activity].short} with {companion(b.companionId)!.name}, {when(b.startAt)}</span>
-                  <span className="tabular-nums">{inr(p.total)}</span>
-                  <span className="w-full text-muted">Paid in person at the meetup</span>
-                </li>
-              );
-            })}
-          </ul>
         </section>
       )}
 

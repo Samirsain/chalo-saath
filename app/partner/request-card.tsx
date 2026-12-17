@@ -29,7 +29,7 @@ export function RequestCard({ b }: { b: Booking }) {
       <header className="flex flex-wrap items-start gap-3">
         <div className="flex-1">
           <p className="font-display text-lg font-semibold text-ink">{ACTIVITIES[b.activity].label}, {hoursLabel(b.hours)}</p>
-          <p className="text-sm text-muted">{span(b.startAt, b.hours)}, {v.name}, {v.area}</p>
+          <p className="text-sm text-muted">{span(b.startAt, b.hours)}, {v.name.includes(v.area) ? v.name : `${v.name}, ${v.area}`}</p>
         </div>
         <div className="text-right">
           <p className="font-display text-2xl font-bold text-teal tabular-nums">{inr(p.net)}</p>

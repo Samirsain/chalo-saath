@@ -54,11 +54,10 @@ export async function goLive(): Promise<boolean> {
     supabase.from('companions').select('*').eq('user_id', user.id).maybeSingle(),
   ]);
   if (!cu && !co) { goGuest(); return false; } // mid sign-up: no account row yet
-  const [{ data: bs }, { data: us }, { data: cs }, { data: qs }, { data: bl }] = await Promise.all([
+  const [{ data: bs }, { data: us }, { data: cs }, { data: bl }] = await Promise.all([
     supabase.from('bookings').select(BOOKING_COLS).order('start_at'),
     supabase.from('customers').select('*'),
     supabase.from('companions').select('*'),
-    cu ? supabase.from('questions').select('companion_id, body').eq('customer_id', cu.id).order('created_at') : Promise.resolve({ data: [] }),
     supabase.from('blocks').select('booking_id'),
   ]);
   const rows = (bs ?? []) as Row[];
@@ -66,17 +65,38 @@ export async function goLive(): Promise<boolean> {
   // Only the customer can read a booking's start code; they show it to the companion at the venue.
   const codes = await Promise.all(rows.map(r => (cu && r.customer_id === cu.id && r.status === 'accepted' ? supabase.rpc('my_start_code', { b: r.id }).then(x => (x.data as string) ?? '') : '')));
   register(((cs ?? []) as Row[]).map(toCompanion), ((us ?? []) as Row[]).map(toCustomer));
-  const questions: State['questions'] = {};
-  for (const q of (qs ?? []) as Row[]) (questions[q.companion_id as string] ??= []).push(q.body as string);
   setLocal({
     live: true, signedIn: true,
     verified: true, // ponytail: ID and selfie checks aren't built yet, so any account may book; gate on customers.verified once KYC ships
     me: { customer: (cu?.id as string) ?? '', companion: (co?.id as string) ?? '' },
     bookings: rows.map((r, i) => toBooking(r, codes[i])), messages: ((msgs ?? []) as Row[]).map(toMessage),
-    reports: [], sos: [], questions, blocked: ((bl ?? []) as Row[]).map(r => r.booking_id as string), syncError: undefined,
+    reports: [], sos: [], blocked: ((bl ?? []) as Row[]).map(r => r.booking_id as string), syncError: undefined,
   });
+  await loadQuestions();
   listen();
   return true;
+}
+
+/** A customer's questions with any replies, and the questions a companion has received. */
+async function loadQuestions() {
+  const { me } = snapshot();
+  const [{ data: asked }, { data: got }] = await Promise.all([
+    me.customer ? supabase.from('questions').select('companion_id, body, reply').eq('customer_id', me.customer).order('created_at') : Promise.resolve({ data: [] }),
+    me.companion ? supabase.from('questions').select('id, customer_id, body, reply').eq('companion_id', me.companion).order('created_at', { ascending: false }) : Promise.resolve({ data: [] }),
+  ]);
+  const questions: State['questions'] = {}, answers: NonNullable<State['answers']> = {};
+  for (const q of (asked ?? []) as Row[]) {
+    (questions[q.companion_id as string] ??= []).push(q.body as string);
+    (answers[q.companion_id as string] ??= []).push((q.reply as string) ?? null);
+  }
+  setLocal({ questions, answers, inbox: ((got ?? []) as Row[]).map(q => ({ id: q.id as string, customerId: q.customer_id as string, body: q.body as string, reply: (q.reply as string) ?? null })) });
+}
+
+/** A companion answers a question; checked by the same filter as chat before this is called. */
+export async function replyTo(id: string, reply: string) {
+  const { error } = await supabase.from('questions').update({ reply }).eq('id', id);
+  if (error) return setLocal({ syncError: 'Couldn’t send your reply. Try again.' });
+  setLocal({ inbox: (snapshot().inbox ?? []).map(q => (q.id === id ? { ...q, reply } : q)) });
 }
 
 function listen() {
@@ -106,6 +126,7 @@ function listen() {
       const local = cur.findIndex(x => x.id.startsWith('m-') && x.bookingId === m.bookingId && x.from === m.from && x.body === m.body);
       setLocal({ messages: local < 0 ? [...cur, m] : cur.map((x, i) => (i === local ? m : x)) });
     })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'questions' }, () => void loadQuestions())
     .subscribe();
 }
 

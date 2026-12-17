@@ -96,7 +96,7 @@ export const ME_COMPANION = 'c-rohan'; // whose dashboard /partner shows
 export type Status = 'requested' | 'accepted' | 'declined' | 'cancelled_customer' | 'cancelled_companion' | 'checked_in' | 'completed' | 'reported' | 'refunded' | 'paid_out';
 export const STATUS_LABEL: Record<Status, string> = {
   requested: 'Requested', accepted: 'Accepted', declined: 'Declined', cancelled_customer: 'Cancelled by you', cancelled_companion: 'Cancelled by companion',
-  checked_in: 'Checked in', completed: 'Completed', reported: 'Reported, payout held', refunded: 'Refunded', paid_out: 'Paid out',
+  checked_in: 'Checked in', completed: 'Completed', reported: 'Reported', refunded: 'Cancelled', paid_out: 'Completed',
 };
 
 export type Customer = { id: string; name: string; outings: number; rating: number | null; verified: 'ID + selfie' | 'Pending'; joinedDaysAgo: number };
@@ -138,7 +138,9 @@ export type State = {
   emergency: { name: string; phone: string } | null;
   bookings: Booking[];
   messages: Message[];
-  questions: Record<string, string[]>;
+  questions: Record<string, string[]>; // companion id -> what this customer asked, oldest first
+  answers?: Record<string, (string | null)[]>; // the companion's reply to each, same order
+  inbox?: { id: string; customerId: string; body: string; reply: string | null }[]; // questions a companion has received, newest first
   reports: Report[];
   sos: SosEvent[];
   blocked: string[];

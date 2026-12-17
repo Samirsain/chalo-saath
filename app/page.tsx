@@ -15,7 +15,7 @@ const PROMISES: [IconName, string, string][] = [
 
 const STEPS = [
   { img: '/images/how/step-1-choose-activity.webp', title: 'Choose an activity', text: 'Chai and conversation, a heritage walk, a plus-one for a wedding, shopping help or a gym partner.', alt: 'A young man on his phone choosing between activity icons: chai, shoes, shopping, gym and a marigold garland' },
-  { img: '/images/how/step-2-book-verified-companion.webp', title: 'Book a verified companion', text: 'Pick a time and an approved public venue. Pay in the app; your companion confirms within 6 hours.', alt: 'A phone showing a verified companion profile with a booking button' },
+  { img: '/images/how/step-2-book-verified-companion.webp', title: 'Book a verified companion', text: 'Pick a time and an approved public venue. Nothing is paid now; your companion confirms within 6 hours.', alt: 'A phone showing a verified companion profile with a booking button' },
   { img: '/images/how/step-3-meet-in-public.webp', title: 'Meet in a public place', text: 'Check in with a 4-digit start code. The outing ends on time, and you both rate it.', alt: 'Two people greeting each other with namaste outside a busy cafe' },
 ];
 

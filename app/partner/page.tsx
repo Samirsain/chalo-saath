@@ -22,14 +22,14 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="card grid grid-cols-2 divide-rule [&>div:nth-child(-n+2)]:border-b [&>div:nth-child(odd)]:border-r [&>div]:border-rule">
         {[
           ['Earned this week', inr(week)],
           ['Rating', `${me.rating.toFixed(1)} of 5`],
           ['Reliability', `${100 - me.cancelRate}%`],
           ['Completed outings', String(me.outings)],
         ].map(([k, v]) => (
-          <div key={k} className="card p-4"><dt className="text-sm text-muted">{k}</dt><dd className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">{v}</dd></div>
+          <div key={k} className="p-4"><dt className="text-sm text-muted">{k}</dt><dd className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">{v}</dd></div>
         ))}
       </dl>
 

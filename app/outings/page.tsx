@@ -40,8 +40,8 @@ export default function Outings() {
                 <Link href={`/outings/${b.id}`} className="card flex items-center gap-4 p-3 pr-4 transition-shadow hover:shadow-lg">
                   {a.art && <Image src={a.art} alt="" width={160} height={120} className="h-16 w-20 shrink-0 rounded-lg object-cover" />}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-ink">{a.label} with {companion(b.companionId)!.name}</p>
-                    <p className="truncate text-sm text-muted">{span(b.startAt, b.hours)}, {venue(b.venueId).name}</p>
+                    <p className="font-semibold text-pretty text-ink">{a.label} with {companion(b.companionId)!.name}</p>
+                    <p className="text-sm text-muted">{span(b.startAt, b.hours)}<span className="line-clamp-1">{venue(b.venueId).name}</span></p>
                   </div>
                   <StatusChip status={b.status} />
                 </Link>

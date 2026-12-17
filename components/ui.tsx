@@ -23,7 +23,7 @@ export function Avatar({ name, tint, size = 'size-14', blurred = false, src }: {
   );
   return (
     <span
-      className={`${size} inline-grid shrink-0 place-items-center rounded-full font-display text-lg font-semibold text-accent-ink ring-2 ring-surface ${blurred ? 'blur-[3px]' : ''}`}
+      className={`${size} inline-grid shrink-0 place-items-center rounded-full font-display text-lg font-semibold text-accent-ink ring-2 ring-surface`}
       style={{ background: tint }}
       aria-hidden="true"
     >

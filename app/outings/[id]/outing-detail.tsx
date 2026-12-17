@@ -52,7 +52,7 @@ export function OutingDetail({ id, side: asked }: { id: string; side: Side }) {
           <Avatar name={other} tint={side === 'customer' ? c.tint : 'var(--color-deep)'} size="size-12" />
           <div className="min-w-0 flex-1">
             <h1 className="text-section leading-tight">{ACTIVITIES[b.activity].label} with {other}</h1>
-            <p className="mt-1 text-sm text-muted">{span(b.startAt, b.hours)}<br />{v.name}, {v.area}</p>
+            <p className="mt-1 text-sm text-muted">{span(b.startAt, b.hours)}<br />{v.name.includes(v.area) ? v.name : `${v.name}, ${v.area}`}</p>
           </div>
         </div>
         {stepIdx >= 0 ? (

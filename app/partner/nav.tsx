@@ -13,8 +13,7 @@ export function PartnerNav() {
       <div className="flex items-center gap-3 px-(--gutter) py-4">
         <Avatar name={me.name} tint={me.tint} size="size-11" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted">Companion</p>
-          <p className="font-display text-lg font-semibold text-ink">{me.name}’s dashboard</p>
+          <p className="font-display text-lg font-semibold text-ink">{me.name}</p>
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
           <input type="checkbox" className="peer sr-only" checked={profile.online} onChange={e => update(s => ({ profile: { ...s.profile, online: e.target.checked } }))} />

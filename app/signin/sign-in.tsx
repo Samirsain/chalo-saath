@@ -20,8 +20,9 @@ const ERR = 'auth-err';
 export function SignIn({ next }: { next: string }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>('start');
-  const [providers, setProviders] = useState({ phone: true, google: false });
-  const [useEmail, setUseEmail] = useState(false);
+  // Email until the server says SMS is on, so the screen never offers a method that is switched off.
+  const [providers, setProviders] = useState({ phone: false, google: false });
+  const [useEmail, setUseEmail] = useState(true);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -40,7 +41,7 @@ export function SignIn({ next }: { next: string }) {
   useEffect(() => {
     fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! } })
       .then(r => r.json())
-      .then(s => { setProviders({ phone: !!s.external?.phone, google: !!s.external?.google }); if (!s.external?.phone) setUseEmail(true); })
+      .then(s => { setProviders({ phone: !!s.external?.phone, google: !!s.external?.google }); setUseEmail(!s.external?.phone); })
       .catch(() => {});
   }, []);
 

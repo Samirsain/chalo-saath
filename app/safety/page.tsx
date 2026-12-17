@@ -28,7 +28,7 @@ const LAYERS: { title: string; icon: IconName; items: [string, string][] }[] = [
   ] },
 ];
 
-// Promise cards: art where we have it, otherwise a large icon on the same cream panel.
+// Promise cards: art where we have it, otherwise a compact row with the icon beside the text.
 const PROMISES: { title: string; text: string; icon: IconName; art?: string; alt: string }[] = [
   { title: 'Everyone is verified', text: 'Customers and companions both pass 18+ ID and live selfie checks before any booking.', icon: 'id', art: '/images/safety/everyone-verified.webp', alt: 'A young man taking a verification selfie beside an ID card with a green check and a shield' },
   { title: 'Only public places', text: 'Approved cafes, museums, parks and event venues. Never homes, hotels or private places.', icon: 'pin', art: '/images/safety/public-places-only.webp', alt: 'A city map with pins on a cafe, a museum and a park, and a house crossed out' },
@@ -59,12 +59,14 @@ export default function Safety() {
       {/* The four promises */}
       <ul className="mt-(--section-gap-s) grid gap-x-(--gap-columns) gap-y-8" aria-label="Our four promises">
         {PROMISES.map(p => (
-          <li key={p.title}>
+          <li key={p.title} className={p.art ? '' : 'flex gap-4 rounded-card bg-cream-2 p-5'}>
             {p.art
               ? <Image src={p.art} alt={p.alt} width={800} height={860} sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" className="aspect-[800/860] w-full rounded-card bg-cream-2 object-cover" />
-              : <span className="grid aspect-[800/860] place-items-center rounded-card bg-cream-2 text-teal"><Icon name={p.icon} className="size-20" /></span>}
-            <h2 className="mt-5 text-title">{p.title}</h2>
-            <p className="mt-2 text-ink-2">{p.text}</p>
+              : <Icon name={p.icon} className="mt-0.5 size-7 shrink-0 text-teal" />}
+            <div>
+              <h2 className={`${p.art ? 'mt-5' : ''} text-title`}>{p.title}</h2>
+              <p className="mt-2 text-ink-2">{p.text}</p>
+            </div>
           </li>
         ))}
       </ul>

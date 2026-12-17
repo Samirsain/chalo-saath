@@ -24,9 +24,9 @@ export default function Earnings() {
         <p className="mt-1 text-sm text-muted">Customers pay you in person at the meetup, by UPI QR or cash, after the start code. Only the price shown in the app, never in advance. No fees for now.</p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-2">
+      <dl className="card grid grid-cols-2 divide-x divide-rule">
         {([['From outings done', sum(done)], ['Due at upcoming meetups', sum(upcoming)]] as const).map(([k, v]) => (
-          <div key={k} className="card p-3">
+          <div key={k} className="p-4">
             <dt className="text-sm text-muted">{k}</dt>
             <dd className="mt-1 font-display text-xl font-bold text-ink tabular-nums">{inr(v)}</dd>
           </div>
@@ -58,13 +58,13 @@ export default function Earnings() {
 
 function Row({ b, children }: { b: Booking; children: React.ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+    <li className="flex items-start gap-4 p-4">
       <Link href={`/outings/${b.id}?as=companion`} className="min-w-0 flex-1 hover:text-teal">
         <span className="block font-semibold text-ink">{ACTIVITIES[b.activity].short} with {customer(b.customerId).name}</span>
-        <span className="text-sm text-muted">{when(b.startAt)}, {b.hours} h × {inr(b.rate)}</span>
+        <span className="block text-sm text-muted">{when(b.startAt)}, {b.hours} h × {inr(b.rate)}</span>
+        <span className="mt-2 block">{children}</span>
       </Link>
       <span className="font-display text-lg font-semibold text-ink tabular-nums">{inr(amount(b))}</span>
-      {children}
     </li>
   );
 }
