@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, Empty } from '@/components/ui';
 import {
@@ -8,6 +9,7 @@ import {
 import { fmtHour, price } from '@/lib/rules';
 import { inr, timeOf, when } from '@/lib/format';
 import { update, useDemo } from '@/lib/store';
+import { adminLogout } from './actions';
 
 type Tab = 'reports' | 'verify' | 'moderate' | 'chats' | 'holds' | 'refunds' | 'users' | 'venues' | 'grievances' | 'metrics';
 type Option = { label: string; outcome: string; danger?: boolean; blocked?: string };
@@ -47,14 +49,21 @@ export function Console() {
   ];
 
   return (
-    <div className="wrap py-8">
-      <header className="mb-6">
-        <h1 className="text-3xl">Trust and safety</h1>
-        <p className="mt-2 max-w-2xl text-muted">Admin console prototype. The live console needs staff sign-in with two-step login. Every view of ID documents and selfies is logged.</p>
+    <div className="bg-paper md:fixed md:inset-0 md:z-(--z-modal) md:overflow-y-auto">
+     <div className="mx-auto max-w-6xl px-(--gutter) py-6 md:px-10 md:py-10">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl">Trust and safety</h1>
+          <p className="mt-1 text-muted">Admin console. Every view of ID documents and selfies is logged.</p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/" className="btn-ghost min-h-10">Back to app</Link>
+          <form action={adminLogout}><button className="btn-ghost min-h-10">Sign out</button></form>
+        </div>
       </header>
 
-      <div className="grid gap-6">
-        <nav aria-label="Admin sections" className="flex h-fit gap-1 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
+        <nav aria-label="Admin sections" className="flex h-fit gap-1 overflow-x-auto pb-1 [scrollbar-width:none] md:sticky md:top-6 md:flex-col md:overflow-visible">
           {TABS.map(([k, label, n]) => (
             <button key={k} type="button" onClick={() => setTab(k)} aria-current={tab === k ? 'true' : undefined}
               className={`flex min-h-11 shrink-0 items-center justify-between gap-3 rounded-lg px-3 text-left text-sm font-semibold whitespace-nowrap ${tab === k ? 'bg-teal text-accent-ink' : 'text-ink hover:bg-teal-50'}`}>
@@ -298,6 +307,7 @@ export function Console() {
           )}
         </div>
       </div>
+     </div>
     </div>
   );
 }
