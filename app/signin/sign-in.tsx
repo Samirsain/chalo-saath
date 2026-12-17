@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Icon } from '@/components/icons';
@@ -14,6 +15,7 @@ export function SignIn({ next }: { next: string }) {
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resent, setResent] = useState(false);
   const [otp, setOtp] = useState('');
   const [err, setErr] = useState('');
   const [contact, setContact] = useState({ name: '', phone: '' });
@@ -41,14 +43,15 @@ export function SignIn({ next }: { next: string }) {
     return () => data.subscription.unsubscribe();
   });
 
-  async function sendCode(e: React.FormEvent) {
-    e.preventDefault();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setErr('Enter your email address.');
+  async function sendCode(e?: React.FormEvent): Promise<boolean> {
+    e?.preventDefault();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setErr('Enter your email address.'); return false; }
     setBusy(true); setErr('');
     const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/signin?next=${encodeURIComponent(next)}` } });
     setBusy(false);
-    if (error) return setErr(error.status === 429 ? 'Too many codes asked for. Wait a minute and try again.' : 'We couldn’t send the code. Check the address and try again.');
+    if (error) { setErr(error.status === 429 ? 'Too many emails asked for. Wait a minute and try again.' : 'We couldn’t send the email. Check the address and try again.'); return false; }
     setStep('otp');
+    return true;
   }
 
   async function checkCode(e: React.FormEvent) {
@@ -60,28 +63,45 @@ export function SignIn({ next }: { next: string }) {
     await signedIn(email);
   }
 
+  const entry = step === 'email' || step === 'otp';
   return (
-    <div className="wrap max-w-lg py-10">
-      <div className="card p-6">
+    <div className={entry ? 'flex min-h-[calc(100dvh-3.5rem)] flex-col px-(--gutter) pt-10 pb-8' : 'wrap max-w-lg py-10'}>
+      <div className={entry ? 'flex flex-1 flex-col' : 'card p-6'}>
         {step === 'email' && (
-          <form className="space-y-4" onSubmit={sendCode}>
-            <Head title="Sign in with your email" text="We’ll email you a sign-in link. Your email is never shown to anyone." />
-            <label className="block"><span className="label">Email</span>
-              <input className="field" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value.trim()); setErr(''); }} />
+          <form className="flex flex-1 flex-col" onSubmit={sendCode}>
+            <Image src="/brand/logo-mark.svg" alt="" width={36} height={48} />
+            <h1 className="mt-8 text-display">Welcome to Chalo Saath</h1>
+            <p className="lead mt-2 text-ink-2">Sign in or create your account with your email.</p>
+            <label className="mt-8 block"><span className="label">Email</span>
+              <input className="field min-h-12 text-lg" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => { setEmail(e.target.value.trim()); setErr(''); }} />
             </label>
-            {err && <p role="alert" className="text-sm text-error">{err}</p>}
-            <button className="btn-primary w-full" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
+            {err && <p role="alert" className="mt-2 text-sm text-error">{err}</p>}
+            <button className="btn-primary mt-4 min-h-12 w-full" disabled={busy}>{busy ? 'Sending…' : 'Continue with email'}</button>
+            <p className="mt-3 text-sm text-muted">We’ll email you a link. No password needed.</p>
+            <div className="mt-auto space-y-2 pt-10 text-sm text-muted">
+              <p className="flex items-center gap-2"><Icon name="shield" className="size-4 shrink-0 text-teal" />Verified people, public places, clear prices.</p>
+              <p>By continuing you accept our <Link className="link" href="/legal#terms">Terms</Link> and the <Link className="link" href="/safety#conduct">Code of Conduct</Link>.</p>
+            </div>
           </form>
         )}
 
         {step === 'otp' && (
-          <form className="space-y-4" onSubmit={checkCode}>
-            <Head title="Check your email" text={`We sent a sign-in link to ${email}. Open it on this phone and tap the link. If the email shows a 6-digit code, you can enter it here instead.`} />
-            <input className="field text-center font-display text-2xl tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => { setOtp(e.target.value.replace(/\D/g, '')); setErr(''); }} aria-label="One-time code" />
-            {err && <p role="alert" className="text-sm text-error">{err}</p>}
-            <button className="btn-primary w-full" disabled={otp.length !== 6 || busy}>{busy ? 'Checking…' : 'Sign in with the code'}</button>
-            <button type="button" className="link w-full text-sm" onClick={() => { setOtp(''); setErr(''); setStep('email'); }}>Use a different email</button>
-          </form>
+          <div className="flex flex-1 flex-col">
+            <Icon name="mail" className="size-10 text-teal" />
+            <h1 className="mt-6 text-display">Check your email</h1>
+            <p className="lead mt-2 text-ink-2">We sent a link to <strong className="break-all text-ink">{email}</strong>. Open it on this phone to sign in. New here? Your email says “Confirm your account”.</p>
+            <button type="button" className="btn-ghost mt-8 min-h-12 w-full" disabled={busy} onClick={async () => { if (await sendCode()) setResent(true); }}>{busy ? 'Sending…' : 'Resend link'}</button>
+            {resent && <p role="status" className="mt-2 text-sm text-success">Sent again. Check your inbox and spam.</p>}
+            <button type="button" className="link mt-4 self-start text-sm" onClick={() => { setOtp(''); setErr(''); setResent(false); setStep('email'); }}>Use a different email</button>
+            {err && <p role="alert" className="mt-3 text-sm text-error">{err}</p>}
+            <details className="mt-auto pt-10">
+              <summary className="cursor-pointer text-sm font-semibold text-teal-700">Have a code instead?</summary>
+              <form className="mt-3 flex gap-2" onSubmit={checkCode}>
+                <input className="field min-h-12 text-center font-display text-xl tracking-[0.3em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => { setOtp(e.target.value.replace(/\D/g, '')); setErr(''); }} aria-label="6-digit code" />
+                <button className="btn-primary min-h-12 shrink-0" disabled={otp.length !== 6 || busy}>Sign in</button>
+              </form>
+            </details>
+          </div>
         )}
 
         {step === 'id' && (

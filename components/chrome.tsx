@@ -2,18 +2,29 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ME_COMPANION } from '@/lib/data';
-import { useDemo } from '@/lib/store';
+import { useEffect } from 'react';
+import { update, useDemo } from '@/lib/store';
+import { ensureCustomer, supabase } from '@/lib/supabase';
 import { Icon, type IconName } from './icons';
 import { Logo } from './ui';
 
 /** The app's top bar: the wordmark, and Sign in when signed out. Everything else lives in the tab bar. */
 export function SiteHeader() {
+  const path = usePathname();
   const { signedIn } = useDemo();
+  // A sign-in or confirm link can land on any page: notice the session wherever it arrives.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user.email)
+        void ensureCustomer(session.user.email).then(() => update(st => (st.signedIn ? {} : { signedIn: true })));
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
   return (
     <header className="sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
       <div className="flex h-14 items-center justify-between gap-4 px-(--gutter)">
         <Logo size={32} />
-        {!signedIn && <Link href="/signin" className="btn-primary min-h-10 px-4">Sign in</Link>}
+        {!signedIn && path !== '/signin' && <Link href="/signin" className="btn-primary min-h-10 px-4">Sign in</Link>}
       </div>
     </header>
   );
