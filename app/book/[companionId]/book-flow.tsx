@@ -24,7 +24,6 @@ export function BookFlow({ c }: { c: Companion }) {
   const [hours, setHours] = useState(2);
   const [venueId, setVenueId] = useState('');
   const [agree, setAgree] = useState(false);
-  const [method, setMethod] = useState('UPI');
   const [tried, setTried] = useState(false);
 
   const isEvent = activity === 'event';
@@ -50,7 +49,7 @@ export function BookFlow({ c }: { c: Companion }) {
     const id = uid('b');
     update(s => ({
       bookings: [{ id, customerId: ME_CUSTOMER, companionId: c.id, activity, venueId, startAt, hours, rate, status: 'requested', startCode: String(1000 + Math.floor(Math.random() * 9000)), createdAt: Date.now() }, ...s.bookings],
-      messages: [...s.messages, { id: uid('m'), bookingId: id, from: 'system', body: `Request sent. ${c.name} has ${ACCEPT_WINDOW_H} hours to accept. Your ${inr(p.total)} is held safely until the outing is done.`, at: Date.now() }],
+      messages: [...s.messages, { id: uid('m'), bookingId: id, from: 'system', body: `Request sent. ${c.name} has ${ACCEPT_WINDOW_H} hours to accept. Nothing is paid now: pay ${inr(p.total)} in person at the meetup.`, at: Date.now() }],
     }));
     router.push(`/outings/${id}`);
   }
@@ -120,16 +119,7 @@ export function BookFlow({ c }: { c: Companion }) {
               <span>I understand this outing is public and platonic, stays at the venue above, and that requests for anything else end my account.</span>
             </label>
             {tried && !agree && <p role="alert" className="mt-2 text-sm text-error">Please confirm the outing rules.</p>}
-            <fieldset className="mt-4">
-              <legend className="label">Pay with</legend>
-              <div className="flex flex-wrap gap-2">
-                {['UPI', 'Card', 'Netbanking'].map(x => (
-                  <label key={x} className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold ring-1 ${method === x ? 'bg-teal text-accent-ink ring-teal' : 'bg-surface text-ink ring-rule'}`}>
-                    <input type="radio" name="method" className="sr-only" checked={method === x} onChange={() => setMethod(x)} />{x}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <p className="mt-4 flex items-start gap-2 text-sm text-ink-2"><Icon name="wallet" className="mt-0.5 size-4 shrink-0 text-teal" />Pay {c.name} at the meetup, by UPI QR or cash, after the start code. Never in advance.</p>
           </Step>
         </div>
 
@@ -143,12 +133,11 @@ export function BookFlow({ c }: { c: Companion }) {
             </dl>
             <dl className="space-y-1.5 border-t border-rule pt-4 text-sm">
               <Line k={`${inr(rate)} × ${hoursLabel(hours)}`} v={inr(p.subtotal)} />
-              <Line k="GST on platform fee" v={inr(p.gst)} />
-              <Line k="Total, held until the outing" v={inr(p.total)} strong />
+              <Line k="Pay at the meetup" v={inr(p.total)} strong />
             </dl>
-            <p className="text-xs text-muted">Cancel more than 24 hours before for a full refund, 2 to 24 hours for 50%, under 2 hours for none. If {c.name} declines or cancels, you get everything back.</p>
+            <p className="text-xs text-muted">Nothing is paid now. Pay {c.name} in person at the meetup, by UPI QR or cash, after the start code. Cancel any time before the outing.</p>
             <RuleNote />
-            <button onClick={pay} className="btn-primary hidden w-full">Pay {inr(p.total)} by {method}</button>
+            <button onClick={pay} className="btn-primary hidden w-full">Send request</button>
             {tried && !ready && <p role="alert" className="hidden text-sm text-error">{timeProblem ?? venueProblem ?? 'Please confirm the outing rules.'}</p>}
           </div>
         </aside>
@@ -156,7 +145,7 @@ export function BookFlow({ c }: { c: Companion }) {
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-(--container) border-t border-rule bg-surface p-3">
         {tried && !ready && <p role="alert" className="mb-2 text-center text-sm text-error">{timeProblem ?? venueProblem ?? 'Please confirm the outing rules.'}</p>}
-        <button onClick={pay} className="btn-primary w-full">Pay {inr(p.total)} by {method}</button>
+        <button onClick={pay} className="btn-primary w-full">Send request</button>
       </div>
     </div>
   );

@@ -17,12 +17,12 @@ const NEEDS: [IconName, string, string][] = [
 const CONDUCT = [
   'Meet only at the approved public venue in the booking, between 8am and 10pm.',
   'Keep every message and call inside the app. Never share numbers, handles or UPI IDs.',
-  'No cash, tips or gifts outside the app.',
+  'Never ask for money before the meetup, or more than the price shown in the app.',
   'Decline anything that doesn’t feel right. Declining never counts against you.',
   'Report and leave at once if anyone suggests a hotel, a home or anything physical.',
 ];
 
-const ONBOARDING = ['Sign up with mobile OTP and email', 'Code of Conduct and a short quiz', 'ID and live selfie verification', '3 to 10 clear photos, reviewed by a person', 'Your bio, languages, activities, rate and hours', 'Bank account or UPI for payouts', 'A 10-minute video interview', 'Profile goes live after approval, usually within 48 hours'];
+const ONBOARDING = ['Sign up with mobile OTP and email', 'Code of Conduct and a short quiz', 'ID and live selfie verification', '3 to 10 clear photos, reviewed by a person', 'Your bio, languages, activities, rate and hours', 'Your UPI QR, to show at the meetup', 'A 10-minute video interview', 'Profile goes live after approval, usually within 48 hours'];
 
 export default function Join() {
   return (

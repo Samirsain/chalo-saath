@@ -65,7 +65,7 @@ export function OutingDetail({ id, side }: { id: string; side: Side }) {
 
       {reporting && <div className="px-(--gutter) pt-5"><ReportForm bookingId={b.id} by={side === 'customer' ? b.customerId : b.companionId} against={side === 'customer' ? b.companionId : b.customerId} onDone={() => setReporting(false)} /></div>}
 
-      <StatePanel b={b} side={side} other={other} endAt={endAt} total={p.total} net={p.net} />
+      <StatePanel b={b} side={side} other={other} endAt={endAt} net={p.net} />
 
       <Chat bookingId={b.id} me={side} otherName={other} open={chatOpen} onReport={() => setReporting(true)} docked={b.status !== 'checked_in'}
         call={live ? <CallButton bookingId={b.id} otherName={other} onReport={() => setReporting(true)} /> : null} />
@@ -75,7 +75,7 @@ export function OutingDetail({ id, side }: { id: string; side: Side }) {
         <dl className="mt-2 divide-y divide-rule text-sm">
           <Row k="Venue" v={`${v.name} (${v.kind})`} />
           <Row k="Duration" v={hoursLabel(b.hours)} />
-          <Row k={side === 'customer' ? 'You paid' : 'You’ll receive'} v={inr(side === 'customer' ? p.total : p.net)} />
+          <Row k="Pay at the meetup" v={inr(p.total)} />
           <Row k="Booking" v={b.id} />
         </dl>
         {!reporting && b.status !== 'reported' && <button type="button" className="mt-4 text-sm font-semibold text-error underline underline-offset-4 active:opacity-70" onClick={() => setReporting(true)}>Report a problem</button>}
@@ -87,7 +87,7 @@ export function OutingDetail({ id, side }: { id: string; side: Side }) {
   );
 }
 
-function StatePanel({ b, side, other, endAt, total, net }: { b: Booking; side: Side; other: string; endAt: number; total: number; net: number }) {
+function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; other: string; endAt: number; net: number }) {
   const now = useNow();
   const [here, setHere] = useState(false);
   const [code, setCode] = useState('');
@@ -101,18 +101,18 @@ function StatePanel({ b, side, other, endAt, total, net }: { b: Booking; side: S
     case 'requested':
       return (
         <Panel icon="clock" title={side === 'customer' ? `Waiting for ${other} to accept` : `${other} wants to book you`}>
-          <p>{side === 'customer' ? `${other} has until ${when(b.createdAt + ACCEPT_WINDOW_H * 36e5)} to accept. If they decline or don’t answer, you get a full refund.` : `Accept or decline by ${when(b.createdAt + ACCEPT_WINDOW_H * 36e5)}. Declining never counts against you.`}</p>
+          <p>{side === 'customer' ? `${other} has until ${when(b.createdAt + ACCEPT_WINDOW_H * 36e5)} to accept. Nothing is paid until you meet.` : `Accept or decline by ${when(b.createdAt + ACCEPT_WINDOW_H * 36e5)}. Declining never counts against you.`}</p>
           <div className="flex flex-wrap gap-2">
             {side === 'companion' ? (
               <>
                 <button className="btn-primary" onClick={() => setStatus(b.id, 'accepted', {}, 'Accepted. Chat and calls are open until 24 hours after the outing.')}>Accept, earn {inr(net)}</button>
-                <button className="btn-ghost" onClick={() => setStatus(b.id, 'declined', { refund: 100 }, 'Declined. The customer gets a full refund.')}>Decline</button>
+                <button className="btn-ghost" onClick={() => setStatus(b.id, 'declined', { refund: 100 }, 'Declined.')}>Decline</button>
               </>
             ) : (
               <>
-                <button className="btn-ghost" onClick={() => setStatus(b.id, 'cancelled_customer', { refund: 100 }, 'Request cancelled before acceptance. Full refund.')}>Cancel request (full refund)</button>
+                <button className="btn-ghost" onClick={() => setStatus(b.id, 'cancelled_customer', { refund: 100 }, 'Request cancelled.')}>Cancel request</button>
                 <Demo onClick={() => setStatus(b.id, 'accepted', {}, `${other} accepted. Chat and calls are open until 24 hours after the outing.`)}>{other} accepts</Demo>
-                <Demo onClick={() => setStatus(b.id, 'declined', { refund: 100 }, `${other} declined. Your full ${inr(total)} is on its way back.`)}>{other} declines</Demo>
+                <Demo onClick={() => setStatus(b.id, 'declined', { refund: 100 }, `${other} declined. Nothing was paid.`)}>{other} declines</Demo>
               </>
             )}
           </div>
@@ -154,9 +154,9 @@ function StatePanel({ b, side, other, endAt, total, net }: { b: Booking; side: S
               <button className="text-sm font-semibold text-muted underline underline-offset-4" onClick={() => setConfirmCancel(true)}>Cancel this outing</button>
             ) : (
               <div className="rounded-xl bg-paper-2 p-4 text-sm">
-                <p className="font-semibold text-ink">{side === 'customer' ? `Cancel now and get ${refund}% back (${inr((total * refund) / 100)}).` : 'Cancel? The customer gets a full refund and it counts against your reliability score.'}</p>
+                <p className="font-semibold text-ink">{side === 'customer' ? 'Cancel this outing? Nothing has been paid.' : 'Cancel? It counts against your reliability score.'}</p>
                 <div className="mt-3 flex gap-2">
-                  <button className="btn-sos min-h-10" onClick={() => setStatus(b.id, side === 'customer' ? 'cancelled_customer' : 'cancelled_companion', { refund }, `Cancelled by the ${side}. Refund: ${refund}%.`)}>Yes, cancel</button>
+                  <button className="btn-sos min-h-10" onClick={() => setStatus(b.id, side === 'customer' ? 'cancelled_customer' : 'cancelled_companion', { refund }, `Cancelled by the ${side}.`)}>Yes, cancel</button>
                   <button className="btn-ghost min-h-10" onClick={() => setConfirmCancel(false)}>Keep it</button>
                 </div>
               </div>
@@ -188,36 +188,36 @@ function StatePanel({ b, side, other, endAt, total, net }: { b: Booking; side: S
       );
 
     case 'completed':
-      return <RatePanel b={b} side={side} other={other} net={net} />;
+      return <RatePanel b={b} side={side} other={other} />;
 
     case 'reported':
       return (
         <Panel icon="flag" title="Report received" tone="sos">
-          <p>This booking is frozen and any payout is held{b.holdReason ? ` (${b.holdReason.replace('Report open: ', '')})` : ''}. Our trust team responds within 2 hours during booking hours (8am to 10pm). If you feel unsafe now, call <a className="link" href="tel:112">112</a>.</p>
+          <p>This booking is frozen{b.holdReason ? ` (${b.holdReason.replace('Report open: ', '')})` : ''}. Our trust team responds within 2 hours during booking hours (8am to 10pm). If you feel unsafe now, call <a className="link" href="tel:112">112</a>.</p>
         </Panel>
       );
 
     case 'paid_out':
-      return <Panel icon="check" title="Done and paid out"><p>{side === 'customer' ? `Thanks for an outing with ${other}.` : `${inr(net)} was paid to your bank account.`}</p></Panel>;
+      return <Panel icon="check" title="Done"><p>{side === 'customer' ? `Thanks for an outing with ${other}.` : `The customer paid you ${inr(net)} at the meetup.`}</p></Panel>;
 
     default:
       return (
         <Panel icon="block" title={b.status === 'declined' ? `${side === 'customer' ? other : 'You'} declined this request` : 'This outing was cancelled'}>
-          <p>{side === 'customer' ? `Refund: ${b.refund ?? 100}% (${inr((total * (b.refund ?? 100)) / 100)}), back to your original payment method in 5 to 7 working days.` : 'No payout for this booking.'}</p>
+          <p>{side === 'customer' ? 'Nothing was paid, so there is nothing to refund.' : 'No payment for this booking.'}</p>
           {side === 'customer' && <Link href="/explore" className="btn-ghost">Find another companion</Link>}
         </Panel>
       );
   }
 }
 
-function RatePanel({ b, side, other, net }: { b: Booking; side: Side; other: string; net: number }) {
+function RatePanel({ b, side, other }: { b: Booking; side: Side; other: string }) {
   const rated = side === 'customer' ? b.ratedByCustomer : b.ratedByCompanion;
   const [stars, setStars] = useState(5);
   const [tags, setTags] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [unsafe, setUnsafe] = useState(false);
   const [err, setErr] = useState('');
-  if (rated) return <Panel icon="star" title="Thanks for rating"><RateArt /><p>You gave {rated} stars. {side === 'customer' ? `${other} is paid 24 hours after the outing if no report is filed.` : `${inr(net)} is released to you 24 hours after the outing if no report is filed.`}</p></Panel>;
+  if (rated) return <Panel icon="star" title="Thanks for rating"><RateArt /><p>You gave {rated} stars. {side === 'customer' ? 'Ratings help keep Chalo Saath safe.' : 'Ratings help keep Chalo Saath safe.'}</p></Panel>;
 
   return (
     <Panel icon="star" title={`How was your outing with ${other}?`}>

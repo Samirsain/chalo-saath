@@ -49,7 +49,7 @@ assert.match(slotProblem(atIST(-1, 10, 0, now), 1, false, [8, 22], now)!, /futur
 assert(callAllowed(atIST(0, 7)));
 assert(!callAllowed(atIST(0, 22, 30)));
 
-// money: companion sees net, customer pays GST on the platform fee
-assert.deepEqual(price(450, 2), { subtotal: 900, fee: 180, gst: 32, total: 932, net: 720 });
+// money: no platform fee for now, so the customer pays exactly what the companion receives
+assert.deepEqual(price(450, 2), { subtotal: 900, fee: 0, gst: 0, total: 900, net: 900 });
 
 console.log('rules.check: all passed');

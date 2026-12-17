@@ -134,7 +134,7 @@ export function CallButton({ bookingId, otherName, onReport }: { bookingId: stri
   );
 }
 
-/** Report form: freezes the booking and holds any payout. */
+/** Report form: freezes the booking for the trust team. */
 export function ReportForm({ bookingId, by, against, onDone }: { bookingId: string; by: string; against: string; onDone: () => void }) {
   const [cat, setCat] = useState(REPORT_CATEGORIES[0]);
   const [detail, setDetail] = useState('');
@@ -148,7 +148,7 @@ export function ReportForm({ bookingId, by, against, onDone }: { bookingId: stri
       onDone();
     }}>
       <h2 className="text-lg">Report a problem</h2>
-      <p className="text-sm text-muted">The booking freezes and any payout is held. Our team reviews within 2 hours during booking hours. Only the trust team sees this.</p>
+      <p className="text-sm text-muted">The booking freezes. Our team reviews within 2 hours during booking hours. Only the trust team sees this.</p>
       <label className="block"><span className="label">What happened?</span>
         <select className="field" value={cat} onChange={e => setCat(e.target.value)}>{REPORT_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
       </label>

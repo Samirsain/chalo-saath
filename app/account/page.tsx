@@ -146,8 +146,8 @@ export default function Account() {
               return (
                 <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                   <span className="flex-1">{ACTIVITIES[b.activity].short} with {companion(b.companionId)!.name}, {when(b.startAt)}</span>
-                  <span className="tabular-nums">{inr(p.total)}{b.refund ? <span className="text-success">, refunded {b.refund}%</span> : null}</span>
-                  <span className="w-full text-muted">GST invoice (prototype)</span>
+                  <span className="tabular-nums">{inr(p.total)}</span>
+                  <span className="w-full text-muted">Paid in person at the meetup</span>
                 </li>
               );
             })}
@@ -207,7 +207,7 @@ export default function Account() {
                 <button type="button" className="text-sm font-semibold text-error underline underline-offset-4 active:opacity-70" onClick={() => setConfirmDelete(true)}>Delete my account</button>
               ) : (
                 <div className="rounded-lg bg-error-50 p-4 text-sm">
-                  <p className="font-semibold text-error-700">Delete your account? Open bookings are cancelled with refunds by our policy. Safety records are kept for 180 days as the law requires, then deleted.</p>
+                  <p className="font-semibold text-error-700">Delete your account? Open bookings are cancelled. Safety records are kept for 180 days as the law requires, then deleted.</p>
                   <div className="mt-3 flex gap-2">
                     <button type="button" className="btn-sos min-h-10" onClick={() => { resetDemo(); update(() => ({ signedIn: false, verified: false })); router.push('/'); }}>Delete account</button>
                     <button type="button" className="btn-ghost min-h-10" onClick={() => setConfirmDelete(false)}>Keep it</button>

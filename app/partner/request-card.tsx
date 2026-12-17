@@ -10,7 +10,7 @@ import { uid, update, useDemo, useNow } from '@/lib/store';
 function answer(b: Booking, status: 'accepted' | 'declined') {
   update(s => ({
     bookings: s.bookings.map(x => (x.id === b.id ? { ...x, status, ...(status === 'declined' ? { refund: 100 } : {}) } : x)),
-    messages: [...s.messages, { id: uid('m'), bookingId: b.id, from: 'system', body: status === 'accepted' ? 'Accepted. Chat and calls are open until 24 hours after the outing.' : 'Declined. The customer gets a full refund.', at: Date.now() }],
+    messages: [...s.messages, { id: uid('m'), bookingId: b.id, from: 'system', body: status === 'accepted' ? 'Accepted. Chat and calls are open until 24 hours after the outing.' : 'Declined.', at: Date.now() }],
   }));
 }
 
@@ -33,7 +33,7 @@ export function RequestCard({ b }: { b: Booking }) {
         </div>
         <div className="text-right">
           <p className="font-display text-2xl font-bold text-teal tabular-nums">{inr(p.net)}</p>
-          <p className="text-xs text-muted">you receive, after the {inr(p.fee)} fee</p>
+          <p className="text-xs text-muted">paid to you at the meetup</p>
         </div>
       </header>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-paper-2 p-3 text-sm">

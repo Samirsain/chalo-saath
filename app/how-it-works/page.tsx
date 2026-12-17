@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { CompanionsHeader } from '@/components/companions-header';
 import { Icon, type IconName } from '@/components/icons';
 import { RuleNote } from '@/components/ui';
-import { COMMISSION } from '@/lib/rules';
 import { inr } from '@/lib/format';
 
 export const metadata = { title: 'How it works' };
@@ -11,7 +10,7 @@ const CUSTOMER: [IconName, string, string][] = [
   ['calendar', 'Browse for free', 'See companions, activities and prices without an account. Photos stay blurred and only first names show until you sign in.'],
   ['id', 'Verify once', 'Sign up with your mobile number. Before your first booking, verify your 18+ ID through DigiLocker and take a live selfie. Add one emergency contact.'],
   ['pin', 'Book an activity', 'Choose the activity, a date and time between 8am and 10pm, a duration of 1 to 4 hours (up to 8 for a daytime event), and a venue from the approved list.'],
-  ['wallet', 'Pay upfront, in the app', 'You pay the full price by UPI, card or netbanking. We hold it until the outing is done. Your companion has 6 hours to accept.'],
+  ['wallet', 'Pay at the meetup', 'Nothing is paid in advance. Your companion has 6 hours to accept. At the meetup, after the start code, pay the price shown in the app by UPI QR or cash.'],
   ['chat', 'Coordinate in the app', 'Once accepted, chat and voice calls open for this booking only. Numbers are never shown.'],
   ['check', 'Meet and check in', 'Both of you check in at the venue. Show your 4-digit start code; your companion enters it to begin.'],
   ['star', 'Rate each other', 'Within 48 hours, leave stars and tags. A private “felt unsafe” option goes only to our trust team.'],
@@ -24,11 +23,11 @@ const COMPANION: [IconName, string, string][] = [
   ['calendar', 'Build your profile', '3 to 10 clear, recent photos, a bio, languages, activities, your hourly rate and weekly hours. A person reviews every photo and bio.'],
   ['phone', 'A 10-minute video interview', 'For our first 100 companions. Police verification can be added later as a stronger badge.'],
   ['check', 'Accept only what suits you', 'See the customer’s verification, rating and outings before you accept. Declining never costs you anything.'],
-  ['wallet', 'Get paid', 'Your net earning is shown before you accept. Payouts reach your bank or UPI 24 hours after a clean outing.'],
+  ['wallet', 'Get paid at the meetup', 'The customer pays you the price shown in the app, in person, by UPI QR or cash, after the start code. Never ask for money in advance.'],
 ];
 
 const ALLOWED = ['Chai, coffee or a meal at a busy cafe', 'Walks through markets, gates and museums in daylight', 'A plus-one at a wedding, office party or college event', 'Shopping help in a bazaar or mall', 'Gym, badminton, cricket or a park walk', 'English or interview practice'];
-const NOT_ALLOWED = ['Homes, hotels, PGs, hostels, farmhouses or cars', 'Any address typed in by hand', 'Outings before 8am or after 10pm', 'Sharing phone numbers, social handles or UPI IDs', 'Cash, tips or gifts outside the app', 'Any request for physical or romantic contact'];
+const NOT_ALLOWED = ['Homes, hotels, PGs, hostels, farmhouses or cars', 'Any address typed in by hand', 'Outings before 8am or after 10pm', 'Sharing phone numbers, social handles or UPI IDs', 'Paying or asking for money before the meetup, or more than the price shown', 'Any request for physical or romantic contact'];
 
 export default async function HowItWorks({ searchParams }: PageProps<'/how-it-works'>) {
   const forCompanions = (await searchParams).for === 'companions';
@@ -78,16 +77,14 @@ export default async function HowItWorks({ searchParams }: PageProps<'/how-it-wo
             {forCompanions ? (
               <dl className="mt-4 text-sm">
                 <Row k={`Your rate, 2 hours at ${inr(rate)}/hr`} v={inr(rate * 2)} />
-                <Row k={`Platform fee (${COMMISSION * 100}%)`} v={`− ${inr(rate * 2 * COMMISSION)}`} />
-                <Row k="You receive" v={inr(rate * 2 * (1 - COMMISSION))} strong />
+                <Row k="You receive at the meetup" v={inr(rate * 2)} strong />
                 <p className="pt-3 text-muted">No joining fee, no kit fee, no deposit. Anyone asking you for one is not us.</p>
               </dl>
             ) : (
               <dl className="mt-4 text-sm">
                 <Row k={`Companion’s rate, 2 hours at ${inr(rate)}/hr`} v={inr(rate * 2)} />
-                <Row k="GST (18%) on our platform fee" v={inr(Math.round(rate * 2 * COMMISSION * 0.18))} />
-                <Row k="You pay" v={inr(rate * 2 + Math.round(rate * 2 * COMMISSION * 0.18))} strong />
-                <p className="pt-3 text-muted">Full refund if you cancel more than 24 hours before, 50% from 2 to 24 hours, none under 2 hours. If your companion cancels, you always get everything back.</p>
+                <Row k="You pay at the meetup" v={inr(rate * 2)} strong />
+                <p className="pt-3 text-muted">Paid in person by UPI QR or cash, after the start code. No fees for now. Nothing is paid in advance, so cancelling costs nothing.</p>
               </dl>
             )}
           </section>

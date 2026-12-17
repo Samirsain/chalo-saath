@@ -1,6 +1,6 @@
 // Product rules from the PRD. Pure functions, no imports, so `node lib/rules.check.ts` can run them.
 
-export const COMMISSION = 0.2; // open question in PRD: 20 or 25 percent
+export const COMMISSION = 0; // no platform fee for now: customers pay companions in person at the meetup (owner decision 2026-12-17)
 export const GST_ON_FEE = 0.18;
 export const OPEN_HOUR = 8; // bookings 8am..10pm
 export const CLOSE_HOUR = 22;

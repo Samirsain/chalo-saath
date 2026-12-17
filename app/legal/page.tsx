@@ -14,7 +14,7 @@ export default function Legal() {
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
             <li>You must be 18 or older and pass ID and selfie verification before booking or hosting.</li>
             <li>Outings are public, platonic and time-boxed, at approved venues only.</li>
-            <li>All payments go through the app. No cash, tips or gifts outside it.</li>
+            <li>Payment is made in person at the meetup, by UPI QR or cash, at the price shown in the app. Never in advance.</li>
             <li>Companions are independent service providers who set their own rates and can decline any booking.</li>
             <li>Prohibited: requests for physical or sexual services, contact sharing, harassment, fraud and fake identities.</li>
           </ul>

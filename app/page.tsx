@@ -10,7 +10,7 @@ const PROMISES: [IconName, string, string][] = [
   ['id', 'Verified IDs', 'Both sides pass 18+ ID and live selfie checks.'],
   ['pin', 'Public places only', 'Approved cafes, parks, museums and event venues.'],
   ['sos', 'SOS on every outing', 'One tap alerts our team and your emergency contact.'],
-  ['wallet', 'In-app payments', 'Fixed prices, paid upfront, never cash.'],
+  ['wallet', 'Pay at the meetup', 'Fixed price, by UPI QR or cash. Never in advance.'],
 ];
 
 const STEPS = [
@@ -30,8 +30,8 @@ const FAQ = [
   ['Is this a dating app?', 'No. Chalo Saath is for public, platonic outings only. Profiles never show relationship status, and any request for anything else ends the account.'],
   ['Where do outings happen?', 'Only at approved public venues in your city: cafes, parks in daylight, museums, malls, sports courts and event halls. Never homes, hotels or private places.'],
   ['How are companions checked?', 'Every companion passes ID and live selfie verification, a Code of Conduct quiz and a short video interview. Many also hold a police verification badge.'],
-  ['What does it cost?', 'Companions set their own hourly rate within a fixed range, usually ₹300 to ₹700. You see the full price before you pay, including GST on our fee.'],
-  ['What if I need to cancel?', 'Full refund more than 24 hours before, 50% between 2 and 24 hours, none under 2 hours. If a companion cancels, you always get a full refund.'],
+  ['What does it cost?', 'Companions set their own hourly rate within a fixed range, usually ₹300 to ₹700. You see the full price before you book and pay it in person at the meetup, by UPI QR or cash. No fees for now.'],
+  ['What if I need to cancel?', 'Cancel in the app any time before the outing. Nothing is paid in advance, so there is nothing to refund. Please cancel early so your companion can plan.'],
   ['What if something feels wrong?', 'Press SOS during an outing, or report after it. Our safety team answers SOS within minutes during booking hours (8am to 10pm).'],
 ];
 

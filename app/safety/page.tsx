@@ -22,7 +22,7 @@ const LAYERS: { title: string; icon: IconName; items: [string, string][] }[] = [
   ] },
   { title: 'After the meeting', icon: 'star', items: [
     ['Two-way ratings', 'Plus a private “felt unsafe” report that only our trust team sees.'],
-    ['Payout held', 'Companions are paid 24 hours after a clean outing; longer if a report is open.'],
+    ['Pay only at the meetup', 'Pay the price shown in the app, in person, after the start code. Never in advance, never a different amount.'],
     ['Blocking', 'A companion can block a customer permanently; that customer never sees them again.'],
     ['Suspension on signals', 'Three low-safety signals from different companions suspend a customer pending review.'],
   ] },
@@ -33,7 +33,7 @@ const PROMISES: { title: string; text: string; icon: IconName; art?: string; alt
   { title: 'Everyone is verified', text: 'Customers and companions both pass 18+ ID and live selfie checks before any booking.', icon: 'id', art: '/images/safety/everyone-verified.webp', alt: 'A young man taking a verification selfie beside an ID card with a green check and a shield' },
   { title: 'Only public places', text: 'Approved cafes, museums, parks and event venues. Never homes, hotels or private places.', icon: 'pin', art: '/images/safety/public-places-only.webp', alt: 'A city map with pins on a cafe, a museum and a park, and a house crossed out' },
   { title: 'SOS on every outing', text: 'One tap reaches our safety team and your emergency contact, with a call to 112.', icon: 'sos', art: '/images/safety/sos-one-tap.webp', alt: 'A young woman pointing to the red SOS button on her phone, linked to a safety shield and a support agent' },
-  { title: 'Payments stay in the app', text: 'Fixed prices, paid upfront and held safely. No cash, no deposits, no joining fees.', icon: 'wallet', alt: '' },
+  { title: 'Pay only at the meetup', text: 'The fixed price shown in the app, paid in person by UPI QR or cash. Never in advance, no deposits, no joining fees.', icon: 'wallet', alt: '' },
 ];
 
 const LADDER = [
@@ -87,7 +87,7 @@ export default function Safety() {
       <section id="conduct" className="mt-(--section-gap) scroll-mt-28">
         <div className="grid gap-x-(--gap-columns) gap-y-5">
           <h2 className="">The one rule that ends accounts</h2>
-          <p className="text-ink-2">Any request for physical or sexual services, from either side, ends with a permanent ban, forfeited payouts or refunds for that booking and, where the law requires, a report to police. We state this at sign-up, on every booking screen and in our terms.</p>
+          <p className="text-ink-2">Any request for physical or sexual services, from either side, ends with a permanent ban and, where the law requires, a report to police. We state this at sign-up, on every booking screen and in our terms.</p>
         </div>
         <dl className="mt-5 divide-y divide-rule border-y border-rule" aria-label="Enforcement ladder">
           {LADDER.map(([v, a, b]) => (
@@ -105,7 +105,7 @@ export default function Safety() {
         <div>
           <h2 className="text-title">After a report</h2>
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-ink-2 marker:font-semibold marker:text-marigold-ink">
-            <li>The booking freezes and any payout is held.</li>
+            <li>The booking freezes and its chat is kept for the review.</li>
             <li>A trained person reviews the chat, call times and check-ins within 2 hours during booking hours.</li>
             <li>We act on the enforcement ladder and tell you the outcome.</li>
             <li>You can appeal a suspension or ban once; we answer within 7 days.</li>
