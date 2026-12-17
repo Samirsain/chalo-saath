@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Badge, Empty } from '@/components/ui';
 import { ACTIVITIES, CITIES, STATUS_LABEL, type ActivityKey, type CityKey, type Status } from '@/lib/data';
-import { adminDb } from '@/lib/admin-db';
+import { adminDb, keyProblem } from '@/lib/admin-db';
 import { adminLogout, decideReport, resolveSos, reviewPhoto, setCompanionLive } from './actions';
 
 export const metadata = { title: 'Admin console' };
@@ -21,12 +21,12 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
 
   if (!db) return (
     <Shell tab={tab} counts={{}}>
-      <Empty icon="lock" title="Connect the database">Add SUPABASE_SERVICE_ROLE_KEY in Vercel, under Settings, Environment Variables, then redeploy. It stays on the server.</Empty>
+      <Empty icon="lock" title="Connect the database">{keyProblem()} In Vercel, open Settings, Environment Variables, set SUPABASE_SERVICE_ROLE_KEY to the service_role key from Supabase (Project Settings, API Keys), then redeploy. It stays on the server.</Empty>
     </Shell>
   );
 
   // ponytail: whole-table reads, fine for the first cities; page and filter in SQL once these reach thousands
-  const [{ data: reports }, { data: sos }, { data: comps }, { data: custs }, { data: bookings }, { data: photos }] = await Promise.all([
+  const results = await Promise.all([
     db.from('reports').select('*').order('created_at', { ascending: false }),
     db.from('sos_events').select('*').order('created_at', { ascending: false }),
     db.from('companions').select('id, name, city, dob, gender, activities, bio, live, user_id, outings, rating, created_at').order('created_at', { ascending: false }),
@@ -34,6 +34,13 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
     db.from('bookings').select('id, customer_id, companion_id, activity, start_at, hours, rate, status, created_at').order('created_at', { ascending: false }).limit(50),
     db.from('media').select('*').eq('status', 'in_review').order('created_at'),
   ]);
+  const [{ data: reports }, { data: sos }, { data: comps }, { data: custs }, { data: bookings }, { data: photos }] = results;
+  const failed = results.find(r => r.error)?.error;
+  if (failed) return (
+    <Shell tab={tab} counts={{}}>
+      <Empty icon="lock" title="The database refused the admin key">{failed.message}. Check SUPABASE_SERVICE_ROLE_KEY in Vercel, then redeploy.</Empty>
+    </Shell>
+  );
   const queue = (photos ?? []) as Row[];
   const names = new Map<string, string>([...((comps ?? []) as Row[]), ...((custs ?? []) as Row[])].map(r => [r.id as string, String(r.name)]));
   const nameOf = (id: unknown) => names.get(String(id)) ?? String(id);
