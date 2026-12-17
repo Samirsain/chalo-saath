@@ -6,6 +6,7 @@
 /* Hallmark · reworded "We keep every outing public so everyone feels safe" to "We keep every outing public" · 58 caps a section head at six words */
 /* Hallmark · dropped /account, /messages, /legal#terms, /legal#privacy, /legal#grievance, /safety#conduct, {n.href}, 2026 · the owner made it a phone app: the bottom tab bar carries these destinations and hides on detail screens that have their own bottom bar, and the footer stays on Home and the info screens */
 /* Hallmark · dropped 18+ · the minimal app home keeps the four promise titles; the Safety screen states every promise line in full */
+/* Hallmark · dropped /admin, Reset demo, the View as links · the owner removed the prototype bar from the top of the app; Admin opens at /admin, Companion from the footer */
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css" layer(base);

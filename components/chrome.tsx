@@ -1,31 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { ME_COMPANION } from '@/lib/data';
-import { useDemo, resetDemo } from '@/lib/store';
+import { useDemo } from '@/lib/store';
 import { Icon, type IconName } from './icons';
 import { Logo } from './ui';
-
-const barLink = 'inline-flex min-h-8 items-center underline underline-offset-2 hover:text-accent-ink';
-
-export function PrototypeBar() {
-  const router = useRouter();
-  return (
-    <div className="on-dark bg-ink px-(--gutter) text-xs text-accent-ink/85">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-0.5">
-        <span><strong className="text-focus-on-dark">Prototype:</strong> sample data</span>
-        <span className="flex items-center gap-2.5">
-          View as <Link className={barLink} href="/outings">Customer</Link>
-          <Link className={barLink} href="/partner">Companion</Link>
-          <Link className={barLink} href="/admin">Admin</Link>
-        </span>
-        <button type="button" className={`ml-auto ${barLink}`} onClick={() => { resetDemo(); router.push('/'); }}>
-          Reset demo
-        </button>
-      </div>
-    </div>
-  );
-}
 
 /** The app's top bar: the wordmark, and Sign in when signed out. Everything else lives in the tab bar. */
 export function SiteHeader() {
