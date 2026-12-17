@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { ME_COMPANION } from '@/lib/data';
 import { useEffect } from 'react';
 import { update, useDemo } from '@/lib/store';
-import { ensureCustomer, supabase } from '@/lib/supabase';
+import { ensureAccount, supabase } from '@/lib/supabase';
 import { Icon, type IconName } from './icons';
 import { Logo } from './ui';
 
@@ -16,7 +16,7 @@ export function SiteHeader() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user.email)
-        void ensureCustomer(session.user.email).then(() => update(st => (st.signedIn ? {} : { signedIn: true })));
+        void ensureAccount().then(() => update(st => (st.signedIn ? {} : { signedIn: true })));
     });
     return () => data.subscription.unsubscribe();
   }, []);
