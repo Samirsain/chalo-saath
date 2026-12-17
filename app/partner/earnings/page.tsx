@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Badge, Empty } from '@/components/ui';
-import { ACTIVITIES, ME_COMPANION, customer, type Booking } from '@/lib/data';
+import { ACTIVITIES, customer, type Booking } from '@/lib/data';
 import { inr, when } from '@/lib/format';
 import { price } from '@/lib/rules';
 import { useDemo } from '@/lib/store';
@@ -12,8 +12,8 @@ const sum = (l: Booking[]) => l.reduce((t, b) => t + amount(b), 0);
 const DONE: Booking['status'][] = ['completed', 'paid_out'];
 
 export default function Earnings() {
-  const { bookings } = useDemo();
-  const mine = bookings.filter(b => b.companionId === ME_COMPANION);
+  const { bookings, me } = useDemo();
+  const mine = bookings.filter(b => b.companionId === me.companion);
   const done = mine.filter(b => DONE.includes(b.status)).sort((a, b) => b.startAt - a.startAt);
   const upcoming = mine.filter(b => ['accepted', 'checked_in'].includes(b.status)).sort((a, b) => a.startAt - b.startAt);
 

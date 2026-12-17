@@ -108,7 +108,14 @@ export const CUSTOMERS: Customer[] = [
   { id: 'u-sameer', name: 'Sameer', outings: 1, rating: 3.1, verified: 'ID + selfie', joinedDaysAgo: 12 },
 ];
 export const ME_CUSTOMER = 'u-arjun';
-export const customer = (id: string) => CUSTOMERS.find(c => c.id === id)!;
+export const customer = (id: string) => CUSTOMERS.find(c => c.id === id) ?? { id, name: 'Customer', outings: 0, rating: null, verified: 'Pending' as const, joinedDaysAgo: 0 };
+
+/** Rows loaded from Supabase join or replace the seed rows, so companion() and customer() find them. */
+// ponytail: module-level arrays, fine at one-city scale; move to a query cache if the lists grow large
+export function register(cs: Companion[], us: Customer[]) {
+  for (const c of cs) { const i = COMPANIONS.findIndex(x => x.id === c.id); if (i < 0) COMPANIONS.push(c); else COMPANIONS[i] = c; }
+  for (const u of us) { const i = CUSTOMERS.findIndex(x => x.id === u.id); if (i < 0) CUSTOMERS.push(u); else CUSTOMERS[i] = u; }
+}
 
 export type Booking = {
   id: string; customerId: string; companionId: string; activity: ActivityKey; venueId: string;
@@ -120,6 +127,9 @@ export type Report = { id: string; bookingId: string; by: string; against: strin
 export type SosEvent = { id: string; bookingId: string; by: string; at: number; resolvedAt?: number; timeline: string[] };
 
 export type State = {
+  live?: boolean; // signed in to a real account: lib/live.ts keeps the data below in step with Supabase
+  me: { customer: string; companion: string }; // the signed-in person's ids; empty when they have no such account
+  syncError?: string;
   signedIn: boolean;
   verified: boolean;
   photo?: string; // the customer's own profile photo; the prototype keeps it on this device as a small JPEG data URL
@@ -143,6 +153,7 @@ export function seedState(now = Date.now()): State {
     ({ startCode: String(1000 + ((o.id.charCodeAt(2) * 7919) % 9000)), createdAt: o.startAt - 3 * 864e5, ...o });
   const rohan = companion(ME_COMPANION)!;
   return {
+    me: { customer: ME_CUSTOMER, companion: ME_COMPANION },
     signedIn: true,
     verified: true,
     emergency: { name: 'Ritu (sister)', phone: '+91 98xxxxxx21' },

@@ -1,22 +1,23 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ME_COMPANION } from '@/lib/data';
 import { useEffect } from 'react';
-import { update, useDemo } from '@/lib/store';
-import { findAccount, supabase } from '@/lib/supabase';
+import { setLocal, useDemo } from '@/lib/store';
+import { goGuest, goLive, loadCompanions } from '@/lib/live';
+import { supabase } from '@/lib/supabase';
 import { Icon, type IconName } from './icons';
 import { Logo } from './ui';
 
 /** The app's top bar: the wordmark, and Sign in when signed out. Everything else lives in the tab bar. */
 export function SiteHeader() {
   const path = usePathname();
-  const { signedIn } = useDemo();
-  // A sign-in or confirm link can land on any page: notice the session wherever it arrives.
+  const { signedIn, syncError } = useDemo();
+  // One place notices the session, wherever a sign-in or confirm link lands: load the real account, or show a signed-out app.
   useEffect(() => {
+    void loadCompanions();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user.email)
-        void findAccount().then(kind => { if (kind) update(st => (st.signedIn ? {} : { signedIn: true })); });
+      if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) goGuest();
+      else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) setTimeout(() => void goLive(), 0); // outside the auth callback, as supabase-js asks
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -27,6 +28,11 @@ export function SiteHeader() {
         <Logo size={32} />
         {!signedIn && path !== '/signin' && <Link href="/signin" className="btn-primary min-h-10 px-4">Sign in</Link>}
       </div>
+      {syncError && (
+        <p role="alert" className="flex items-center justify-between gap-3 bg-error-50 px-(--gutter) py-2 text-sm text-error-700">
+          {syncError}<button type="button" className="link shrink-0" onClick={() => setLocal({ syncError: undefined })}>Dismiss</button>
+        </p>
+      )}
     </header>
   );
 }
@@ -36,11 +42,11 @@ type Tab = { href: string; label: string; icon: IconName; badge?: number; match?
 /** Bottom tab bar, like a phone app. Detail screens with their own bottom bar (profile, booking, an open outing) hide it. */
 export function TabBar() {
   const path = usePathname();
-  const { signedIn, bookings } = useDemo();
+  const { signedIn, bookings, me } = useDemo();
   if (['/admin', '/signin', '/book/', '/c/'].some(p => path.startsWith(p)) || /^\/outings\/[^/]+/.test(path)) return null;
 
   const partner = path.startsWith('/partner');
-  const pending = bookings.filter(b => b.companionId === ME_COMPANION && b.status === 'requested').length;
+  const pending = bookings.filter(b => b.companionId === me.companion && b.status === 'requested').length;
   const tabs: Tab[] = partner
     ? [
         { href: '/partner', label: 'Dashboard', icon: 'home', match: p => p === '/partner' },

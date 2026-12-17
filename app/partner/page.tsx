@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Empty, StatusChip } from '@/components/ui';
-import { ACTIVITIES, ME_COMPANION, companion, customer, venue } from '@/lib/data';
+import { ACTIVITIES, companion, customer, venue } from '@/lib/data';
 import { inr, span } from '@/lib/format';
 import { price } from '@/lib/rules';
 import { useDemo, useNow } from '@/lib/store';
@@ -11,9 +11,9 @@ const IST = 5.5 * 36e5;
 const dayOf = (ts: number) => Math.floor((ts + IST) / 864e5);
 
 export default function Dashboard() {
-  const { bookings } = useDemo();
-  const me = companion(ME_COMPANION)!;
-  const mine = bookings.filter(b => b.companionId === ME_COMPANION);
+  const { bookings, me: ids } = useDemo();
+  const me = companion(ids.companion)!;
+  const mine = bookings.filter(b => b.companionId === ids.companion);
   const now = useNow();
   const today = mine.filter(b => (b.status === 'accepted' || b.status === 'checked_in') && dayOf(b.startAt) === dayOf(now));
   const upcoming = mine.filter(b => b.status === 'accepted' && dayOf(b.startAt) > dayOf(now)).sort((a, b) => a.startAt - b.startAt);

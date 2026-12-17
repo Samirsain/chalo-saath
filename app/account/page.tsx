@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
 import { Avatar, Badge, Empty, StatusChip } from '@/components/ui';
-import { ACTIVITIES, ME_CUSTOMER, STATUS_LABEL, companion, customer } from '@/lib/data';
+import { ACTIVITIES, STATUS_LABEL, companion, customer } from '@/lib/data';
 import { inr, when } from '@/lib/format';
 import { shrinkImage } from '@/lib/image';
 import { supabase } from '@/lib/supabase';
 import { price } from '@/lib/rules';
-import { resetDemo, update, useDemo } from '@/lib/store';
+import { update, useDemo } from '@/lib/store';
 
 const TABS = ['Outings', 'Photos', 'Payments', 'Settings'] as const;
 const MAX_PHOTOS = 9;
@@ -31,17 +31,19 @@ async function addPhotos(e: React.ChangeEvent<HTMLInputElement>) {
 export default function Account() {
   const router = useRouter();
   const s = useDemo();
-  const me = customer(ME_CUSTOMER);
+  const me = customer(s.me.customer);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Outings');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(s.emergency?.name ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const mine = s.bookings.filter(b => b.customerId === ME_CUSTOMER).sort((a, b) => b.startAt - a.startAt);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteErr, setDeleteErr] = useState('');
+  const mine = s.bookings.filter(b => b.customerId === s.me.customer).sort((a, b) => b.startAt - a.startAt);
   const paid = mine.filter(b => !['requested'].includes(b.status));
   const blockedBookings = s.bookings.filter(b => s.blocked.includes(b.id));
 
   function download() {
-    const blob = new Blob([JSON.stringify({ profile: { verified: s.verified, emergency: s.emergency }, bookings: s.bookings.filter(b => b.customerId === ME_CUSTOMER) }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ profile: { verified: s.verified, emergency: s.emergency }, bookings: s.bookings.filter(b => b.customerId === s.me.customer) }, null, 2)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'chalo-saath-my-data.json' });
     a.click();
     URL.revokeObjectURL(a.href);
@@ -191,16 +193,11 @@ export default function Account() {
             )}
           </Section>
 
-          <Section title="Demo data">
-            <p className="text-sm text-muted">Put the sample bookings, chats and photos back the way they started.</p>
-            <button type="button" className="btn-ghost mt-3 min-h-10" onClick={() => { resetDemo(); router.push('/'); }}>Reset demo data</button>
-          </Section>
-
           <Section title="Privacy and your data">
             <p className="text-sm text-muted">Chats and call details are kept for 180 days for safety reviews, then deleted. You can change optional choices or take a copy of your data at any time.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button type="button" className="btn-ghost min-h-10" onClick={download}>Download my data</button>
-              <button type="button" className="btn-ghost min-h-10" onClick={async () => { await supabase.auth.signOut(); update(() => ({ signedIn: false, verified: false })); router.push('/'); }}>Sign out</button>
+              <button type="button" className="btn-ghost min-h-10" onClick={async () => { await supabase.auth.signOut(); router.push('/'); }}>Sign out</button>
             </div>
             <div className="mt-5">
               {!confirmDelete ? (
@@ -209,9 +206,10 @@ export default function Account() {
                 <div className="rounded-lg bg-error-50 p-4 text-sm">
                   <p className="font-semibold text-error-700">Delete your account? Open bookings are cancelled. Safety records are kept for 180 days as the law requires, then deleted.</p>
                   <div className="mt-3 flex gap-2">
-                    <button type="button" className="btn-sos min-h-10" onClick={() => { resetDemo(); update(() => ({ signedIn: false, verified: false })); router.push('/'); }}>Delete account</button>
+                    <button type="button" className="btn-sos min-h-10" disabled={deleting} onClick={async () => { setDeleting(true); const { error } = await supabase.rpc('delete_my_account'); if (error) { setDeleting(false); return setDeleteErr('We couldn’t delete your account. Try again.'); } await supabase.auth.signOut(); router.push('/'); }}>{deleting ? 'Deleting…' : 'Delete account'}</button>
                     <button type="button" className="btn-ghost min-h-10" onClick={() => setConfirmDelete(false)}>Keep it</button>
                   </div>
+                  {deleteErr && <p role="alert" className="mt-2 text-error-700">{deleteErr}</p>}
                 </div>
               )}
             </div>

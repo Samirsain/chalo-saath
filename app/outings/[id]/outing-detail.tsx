@@ -8,6 +8,7 @@ import { Avatar, Badge, Empty, RuleNote, StatusChip } from '@/components/ui';
 import { ACTIVITIES, companion, customer, venue, type Booking, type Status } from '@/lib/data';
 import { hoursLabel, inr, span, when } from '@/lib/format';
 import { ACCEPT_WINDOW_H, checkMessage, price, refundPercent } from '@/lib/rules';
+import { startOuting } from '@/lib/live';
 import { uid, update, useDemo, useNow } from '@/lib/store';
 
 type Side = 'customer' | 'companion';
@@ -21,12 +22,14 @@ function setStatus(id: string, status: Status, extra: Partial<Booking> = {}, not
   }));
 }
 
-export function OutingDetail({ id, side }: { id: string; side: Side }) {
+export function OutingDetail({ id, side: asked }: { id: string; side: Side }) {
   const now = useNow();
-  const { bookings } = useDemo();
+  const { bookings, me, live: isLive } = useDemo();
   const b = bookings.find(x => x.id === id);
+  // Signed in, your side comes from your account, never from the link.
+  const side: Side = isLive && b ? (b.companionId === me.companion ? 'companion' : 'customer') : asked;
   const [reporting, setReporting] = useState(false);
-  if (!b) return <div className="wrap py-16"><Empty icon="calendar" title="Outing not found">It may have been cleared by “Reset demo”. <Link className="link" href="/outings">See your outings</Link></Empty></div>;
+  if (!b) return <div className="wrap py-16"><Empty icon="calendar" title="Outing not found">It may belong to another account. <Link className="link" href="/outings">See your outings</Link></Empty></div>;
 
   const c = companion(b.companionId)!;
   const cu = customer(b.customerId);
@@ -93,7 +96,8 @@ function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; ot
   const [code, setCode] = useState('');
   const [codeErr, setCodeErr] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [halfway, setHalfway] = useState(false);
+  const [halfDone, setHalfDone] = useState(false);
+  const { live: isLive } = useDemo();
   const [sharing, setSharing] = useState(false);
   const refund = refundPercent(b.startAt, now, side);
 
@@ -111,8 +115,6 @@ function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; ot
             ) : (
               <>
                 <button className="btn-ghost" onClick={() => setStatus(b.id, 'cancelled_customer', { refund: 100 }, 'Request cancelled.')}>Cancel request</button>
-                <Demo onClick={() => setStatus(b.id, 'accepted', {}, `${other} accepted. Chat and calls are open until 24 hours after the outing.`)}>{other} accepts</Demo>
-                <Demo onClick={() => setStatus(b.id, 'declined', { refund: 100 }, `${other} declined. Nothing was paid.`)}>{other} declines</Demo>
               </>
             )}
           </div>
@@ -133,7 +135,9 @@ function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; ot
           ) : (
             <form className="flex flex-wrap items-end gap-3 rounded-xl bg-teal-50 p-4" onSubmit={e => {
               e.preventDefault();
-              if (code !== b.startCode) return setCodeErr('That code doesn’t match. Ask to see it on their screen.');
+              const wrong = () => setCodeErr('That code doesn’t match. Ask to see it on their screen.');
+              if (isLive) return void startOuting(b.id, code).then(ok => (ok ? setStatus(b.id, 'checked_in') : wrong()));
+              if (code !== b.startCode) return wrong();
               setStatus(b.id, 'checked_in', {}, 'Start code confirmed. The outing has started.');
             }}>
               <label className="block"><span className="label">Enter {other}’s 4-digit start code</span>
@@ -141,13 +145,11 @@ function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; ot
               </label>
               <button className="btn-primary" disabled={code.length !== 4}>Start outing</button>
               {codeErr && <p role="alert" className="w-full text-sm text-error">{codeErr}</p>}
-              <p className="w-full text-xs text-muted">Prototype hint: the code is {b.startCode}.</p>
             </form>
           )}
           <div className="flex flex-wrap items-center gap-2">
             <button className="btn-ghost" disabled={here} onClick={() => setHere(true)}><Icon name="pin" className="size-4" />{here ? 'Checked in at the venue' : 'I’m at the venue'}</button>
             {here && <Badge icon="check">Location matches {venue(b.venueId).name}</Badge>}
-            {side === 'customer' && <Demo onClick={() => setStatus(b.id, 'checked_in', {}, 'Start code confirmed. The outing has started.')}>{other} enters the code</Demo>}
           </div>
           <div className="border-t border-rule pt-4">
             {!confirmCancel ? (
@@ -172,18 +174,18 @@ function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; ot
             <span><span className="block font-semibold text-ink">Share live location</span><span className="text-sm text-muted">With your emergency contact and our safety team, until the outing ends.</span></span>
             <input type="checkbox" className="size-5 accent-teal" checked={sharing} onChange={e => setSharing(e.target.checked)} />
           </label>
-          {halfway ? (
+          {now >= b.startAt + (endAt - b.startAt) / 2 && !halfDone ? (
             <div className="rounded-xl border-2 border-marigold bg-marigold-50 p-4" role="alert">
               <p className="font-semibold text-ink">All good?</p>
               <p className="text-sm text-muted">A quiet check at the half-way point. No reply in 10 minutes and our safety team will call you.</p>
               <div className="mt-3 flex gap-2">
-                <button className="btn-primary min-h-10" onClick={() => setHalfway(false)}>Yes, all good</button>
-                <button className="btn-ghost min-h-10" onClick={() => { setHalfway(false); document.querySelector<HTMLButtonElement>('.btn-sos')?.click(); }}>Not really</button>
+                <button className="btn-primary min-h-10" onClick={() => setHalfDone(true)}>Yes, all good</button>
+                <button className="btn-ghost min-h-10" onClick={() => { setHalfDone(true); document.querySelector<HTMLButtonElement>('.btn-sos')?.click(); }}>Not really</button>
               </div>
             </div>
-          ) : <Demo onClick={() => setHalfway(true)}>Half-way check arrives</Demo>}
+          ) : null}
           <p className="text-sm text-muted">The SOS button stays at the bottom of the screen for the whole outing. To extend, send a new request inside the app; the outing ends on time otherwise.</p>
-          <Demo onClick={() => setStatus(b.id, 'completed', {}, 'The outing ended on time. Chat stays open for 24 hours.')}>Outing time ends</Demo>
+          <button className="btn-ghost" onClick={() => setStatus(b.id, 'completed', {}, 'The outing ended. Chat stays open for 24 hours.')}>{now >= endAt ? 'Finish outing' : 'End the outing now'}</button>
         </Panel>
       );
 
@@ -278,14 +280,6 @@ function Panel({ icon, title, tone = 'teal', children }: { icon: Parameters<type
   );
 }
 
-/** Prototype-only control that stands in for the other person or the clock. */
-function Demo({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-dashed border-marigold px-4 text-sm font-semibold text-marigold-ink hover:bg-marigold-50">
-      <span className="text-xs font-normal">Demo:</span>{children}
-    </button>
-  );
-}
 
 function Row({ k, v }: { k: string; v: string }) {
   return <div className="flex justify-between gap-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-right font-semibold text-ink">{v}</dd></div>;

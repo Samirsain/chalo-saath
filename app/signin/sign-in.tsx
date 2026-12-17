@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/icons';
 import { Logo } from '@/components/ui';
 import { CITIES, type CityKey } from '@/lib/data';
-import { update } from '@/lib/store';
+import { goLive } from '@/lib/live';
 import { createAccount, findAccount, supabase, type Role } from '@/lib/supabase';
 
 type Step = 'start' | 'otp' | 'email-sent' | 'role' | 'profile' | 'companion-next';
@@ -52,7 +52,7 @@ export function SignIn({ next }: { next: string }) {
 
   async function afterSignIn() {
     const kind = await findAccount();
-    if (kind) update(() => ({ signedIn: true }));
+    if (kind) await goLive();
     if (kind === 'companion') return router.push('/partner');
     if (kind === 'customer') return router.push(next);
     setErr('');
@@ -112,7 +112,7 @@ export function SignIn({ next }: { next: string }) {
     const failed = await createAccount({ role: role!, full_name: name, dob, city, gender });
     setBusy(false);
     if (failed) return setErr(failed);
-    update(() => ({ signedIn: true }));
+    await goLive();
     if (role === 'companion') return setStep('companion-next');
     router.push(next);
   }

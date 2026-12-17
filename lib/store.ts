@@ -1,9 +1,10 @@
 'use client';
 // Prototype "backend": one state object in localStorage, shared across tabs, so customer,
 // companion and admin views of the same booking stay in sync.
-// ponytail: replace with Postgres + Server Actions when the real backend starts.
+// Signed in to a real account, lib/live.ts loads the data from Supabase and update() sends changes back.
 import { useSyncExternalStore } from 'react';
 import { seedState, type State } from './data';
+import { push } from './live';
 
 const KEY = 'chalo-saath-demo-v1';
 const serverState = seedState();
@@ -39,10 +40,24 @@ function subscribe(l: () => void) {
 
 export function update(fn: (s: State) => Partial<State>) {
   load();
+  const prev = state;
   state = { ...state, ...fn(state) };
-  localStorage.setItem(KEY, JSON.stringify(state));
+  if (state.live) {
+    // The database writes the notices; drop the local copies screens add so they don't show twice.
+    state = { ...state, messages: state.messages.filter(m => m.from !== 'system' || prev.messages.includes(m)) };
+    void push(prev, state);
+  } else localStorage.setItem(KEY, JSON.stringify(state));
   listeners.forEach(l => l());
 }
+
+/** Set state from the database without sending it back. */
+export function setLocal(patch: Partial<State>) {
+  load();
+  state = { ...state, ...patch };
+  listeners.forEach(l => l());
+}
+
+export const snapshot = () => getState();
 
 export function resetDemo() {
   localStorage.removeItem(KEY);

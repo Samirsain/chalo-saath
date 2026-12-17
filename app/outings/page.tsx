@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Empty, PageHead, StatusChip } from '@/components/ui';
-import { ACTIVITIES, ME_CUSTOMER, companion, venue, type Status } from '@/lib/data';
+import { ACTIVITIES, companion, venue, type Status } from '@/lib/data';
 import { span } from '@/lib/format';
 import { useDemo } from '@/lib/store';
 
@@ -14,9 +14,9 @@ const TABS: [string, Status[]][] = [
 ];
 
 export default function Outings() {
-  const { bookings } = useDemo();
+  const { bookings, me } = useDemo();
   const [tab, setTab] = useState(0);
-  const mine = bookings.filter(b => b.customerId === ME_CUSTOMER && TABS[tab][1].includes(b.status)).sort((a, b) => (tab === 0 ? a.startAt - b.startAt : b.startAt - a.startAt));
+  const mine = bookings.filter(b => b.customerId === me.customer && TABS[tab][1].includes(b.status)).sort((a, b) => (tab === 0 ? a.startAt - b.startAt : b.startAt - a.startAt));
 
   return (
     <div className="wrap max-w-3xl py-10">

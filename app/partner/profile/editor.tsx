@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import { Badge } from '@/components/ui';
-import { ACTIVITIES, ACTIVITY_KEYS, ME_COMPANION, RATE_RANGE, VENUES, companion, type ActivityKey } from '@/lib/data';
+import { ACTIVITIES, ACTIVITY_KEYS, RATE_RANGE, VENUES, companion, type ActivityKey } from '@/lib/data';
 import { Icon } from '@/components/icons';
 import { shrinkImage } from '@/lib/image';
 import type { Photo } from '@/lib/photos';
@@ -12,16 +12,18 @@ import { update, useDemo } from '@/lib/store';
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const HOURS = Array.from({ length: CLOSE_HOUR - OPEN_HOUR + 1 }, (_, i) => OPEN_HOUR + i);
 
-export function ProfileEditor({ photos, max }: { photos: Photo[]; max: number }) {
-  const { profile, posts } = useDemo();
-  const uploaded = posts?.[ME_COMPANION] ?? [];
+/** seeded: the photos already on disk for each seeded companion; a new companion starts with none. */
+export function ProfileEditor({ seeded, max }: { seeded: Record<string, Photo[]>; max: number }) {
+  const { profile, posts, me: ids } = useDemo();
+  const photos = seeded[ids.companion] ?? [];
+  const uploaded = posts?.[ids.companion] ?? [];
   async function addPosts(e: React.ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
     e.target.value = '';
     const added = await Promise.all(files.map(f => shrinkImage(f, 480)));
-    update(st => ({ posts: { ...st.posts, [ME_COMPANION]: [...added, ...(st.posts?.[ME_COMPANION] ?? [])].slice(0, max - photos.length) } }));
+    update(st => ({ posts: { ...st.posts, [ids.companion]: [...added, ...(st.posts?.[ids.companion] ?? [])].slice(0, max - photos.length) } }));
   }
-  const me = companion(ME_COMPANION)!;
+  const me = companion(ids.companion)!;
   const cityVenues = VENUES.filter(v => v.city === me.city);
   const [bio, setBio] = useState(profile.bio);
   const [rates, setRates] = useState(profile.rates);
@@ -57,7 +59,7 @@ export function ProfileEditor({ photos, max }: { photos: Photo[]; max: number })
             <li key={src.slice(-24) + i} className="relative aspect-square overflow-hidden rounded-lg bg-cream">
               <Image src={src} alt={`Your photo ${i + 1}`} fill sizes="160px" className="object-cover" />
               <span className="absolute top-1.5 left-1.5"><Badge tone="marigold">In review</Badge></span>
-              <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => update(st => ({ posts: { ...st.posts, [ME_COMPANION]: (st.posts?.[ME_COMPANION] ?? []).filter((_, j) => j !== i) } }))}
+              <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => update(st => ({ posts: { ...st.posts, [ids.companion]: (st.posts?.[ids.companion] ?? []).filter((_, j) => j !== i) } }))}
                 className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-ink/75 text-accent-ink active:opacity-70"><Icon name="close" className="size-4" /></button>
             </li>
           ))}

@@ -1,15 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { Avatar, Empty, PageHead } from '@/components/ui';
-import { ACTIVITIES, ME_CUSTOMER, companion } from '@/lib/data';
+import { ACTIVITIES, companion } from '@/lib/data';
 import { when } from '@/lib/format';
 import { useDemo, useNow } from '@/lib/store';
 
 /** Chats exist only for active bookings: open on acceptance, closed 24 hours after the outing. */
 export default function Messages() {
-  const { bookings, messages } = useDemo();
+  const { bookings, messages, me } = useDemo();
   const now = useNow();
-  const open = bookings.filter(b => b.customerId === ME_CUSTOMER && (b.status === 'accepted' || b.status === 'checked_in' || (b.status === 'completed' && now < b.startAt + b.hours * 36e5 + 24 * 36e5)));
+  const open = bookings.filter(b => b.customerId === me.customer && (b.status === 'accepted' || b.status === 'checked_in' || (b.status === 'completed' && now < b.startAt + b.hours * 36e5 + 24 * 36e5)));
 
   return (
     <div className="wrap max-w-3xl py-10">

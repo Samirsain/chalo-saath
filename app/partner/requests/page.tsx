@@ -1,14 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { Empty, StatusChip } from '@/components/ui';
-import { ACTIVITIES, ME_COMPANION, customer } from '@/lib/data';
+import { ACTIVITIES, customer } from '@/lib/data';
 import { span } from '@/lib/format';
 import { useDemo } from '@/lib/store';
 import { RequestCard } from '../request-card';
 
 export default function Requests() {
-  const { bookings } = useDemo();
-  const mine = bookings.filter(b => b.companionId === ME_COMPANION);
+  const { bookings, me } = useDemo();
+  const mine = bookings.filter(b => b.companionId === me.companion);
   const pending = mine.filter(b => b.status === 'requested').sort((a, b) => a.createdAt - b.createdAt);
   const answered = mine.filter(b => b.status === 'accepted' || b.status === 'declined').sort((a, b) => b.startAt - a.startAt);
   return (

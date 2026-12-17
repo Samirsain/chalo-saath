@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
 import { Avatar, Badge, RuleNote } from '@/components/ui';
-import { ACTIVITIES, ME_CUSTOMER, VENUES, type ActivityKey, type Companion } from '@/lib/data';
+import { ACTIVITIES, VENUES, type ActivityKey, type Companion } from '@/lib/data';
 import { clock, hoursLabel, inr, span } from '@/lib/format';
 import { ACCEPT_WINDOW_H, fmtHour, price, slotProblem } from '@/lib/rules';
 import { uid, update, useDemo, useNow } from '@/lib/store';
@@ -16,7 +16,7 @@ const TIMES = Array.from({ length: 27 }, (_, i) => 8 * 60 + i * 30); // 8:00..21
 export function BookFlow({ c }: { c: Companion }) {
   const now = useNow();
   const router = useRouter();
-  const { signedIn, verified } = useDemo();
+  const { signedIn, verified, me } = useDemo();
   const acts = Object.entries(c.activities) as [ActivityKey, number][];
   const [activity, setActivity] = useState<ActivityKey>(acts[0][0]);
   const [date, setDate] = useState(() => new Date(Date.now() + IST + 864e5).toISOString().slice(0, 10));
@@ -48,7 +48,7 @@ export function BookFlow({ c }: { c: Companion }) {
     if (!signedIn || !verified) return router.push(`/signin?next=/book/${c.id}`);
     const id = uid('b');
     update(s => ({
-      bookings: [{ id, customerId: ME_CUSTOMER, companionId: c.id, activity, venueId, startAt, hours, rate, status: 'requested', startCode: String(1000 + Math.floor(Math.random() * 9000)), createdAt: Date.now() }, ...s.bookings],
+      bookings: [{ id, customerId: me.customer, companionId: c.id, activity, venueId, startAt, hours, rate, status: 'requested', startCode: String(1000 + Math.floor(Math.random() * 9000)), createdAt: Date.now() }, ...s.bookings],
       messages: [...s.messages, { id: uid('m'), bookingId: id, from: 'system', body: `Request sent. ${c.name} has ${ACCEPT_WINDOW_H} hours to accept. Nothing is paid now: pay ${inr(p.total)} in person at the meetup.`, at: Date.now() }],
     }));
     router.push(`/outings/${id}`);
