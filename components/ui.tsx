@@ -1,0 +1,108 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import { Icon, type IconName } from './icons';
+import { STATUS_LABEL, type Status } from '@/lib/data';
+
+export function Logo({ size = 36, onDark = false }: { size?: number; onDark?: boolean }) {
+  return (
+    <Link href="/" className="flex items-center gap-2 rounded-md" aria-label="Chalo Saath home">
+      <Image src="/brand/logo-mark.svg" alt="" width={Math.round(size * 0.75)} height={size} />
+      <span className="font-display text-xl font-bold tracking-tight">
+        <span className={onDark ? 'text-accent-ink' : 'text-teal'}>chalo</span> <span className="text-marigold">saath</span>
+      </span>
+    </Link>
+  );
+}
+
+export function Avatar({ name, tint, size = 'size-14', blurred = false, src }: { name: string; tint: string; size?: string; blurred?: boolean; src?: string }) {
+  // Real photo when the companion has one (head and shoulders), initials otherwise
+  if (src) return (
+    <span className={`${size} relative inline-block shrink-0 overflow-hidden rounded-full ring-2 ring-surface`} aria-hidden="true">
+      <Image src={src} alt="" fill sizes="80px" className={`object-cover object-top ${blurred ? 'scale-125 blur-md' : ''}`} />
+    </span>
+  );
+  return (
+    <span
+      className={`${size} inline-grid shrink-0 place-items-center rounded-full font-display text-lg font-semibold text-accent-ink ring-2 ring-surface ${blurred ? 'blur-[3px]' : ''}`}
+      style={{ background: tint }}
+      aria-hidden="true"
+    >
+      {name[0]}
+    </span>
+  );
+}
+
+export function Stars({ value, count }: { value: number | null; count?: number }) {
+  if (value == null) return <span className="text-sm text-muted">New</span>;
+  return (
+    <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink">
+      <Icon name="star" className="size-4 fill-marigold text-marigold-ink" />
+      {value.toFixed(1)}
+      {count != null && <span className="font-normal text-muted">from {count} outings</span>}
+    </span>
+  );
+}
+
+export function Badge({ icon, children, tone = 'ok' }: { icon?: IconName; children: React.ReactNode; tone?: 'ok' | 'teal' | 'marigold' | 'muted' | 'sos' }) {
+  const tones = {
+    ok: 'bg-success-50 text-success',
+    teal: 'bg-teal-50 text-teal-700',
+    marigold: 'bg-marigold-50 text-marigold-ink',
+    muted: 'bg-paper-2 text-muted',
+    sos: 'bg-error-50 text-error',
+  };
+  return (
+    <span className={`chip ${tones[tone]}`}>
+      {icon && <Icon name={icon} className="size-3.5" />}
+      {children}
+    </span>
+  );
+}
+
+export function VerifiedBadges({ police }: { police: boolean }) {
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      <Badge icon="id">Verified ID</Badge>
+      <Badge icon="check">Verified selfie</Badge>
+      {police && <Badge icon="shield" tone="teal">Police verified</Badge>}
+    </span>
+  );
+}
+
+const STATUS_TONE: Record<Status, 'ok' | 'teal' | 'marigold' | 'muted' | 'sos'> = {
+  requested: 'marigold', accepted: 'teal', checked_in: 'teal', completed: 'ok', paid_out: 'ok',
+  declined: 'muted', cancelled_customer: 'muted', cancelled_companion: 'muted', refunded: 'muted', reported: 'sos',
+};
+export function StatusChip({ status }: { status: Status }) {
+  return <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>;
+}
+
+export function RuleNote({ className = '' }: { className?: string }) {
+  return (
+    <p className={`flex gap-2 rounded-lg bg-teal-50 p-3 text-sm text-ink ${className}`}>
+      <Icon name="shield" className="mt-0.5 size-4 shrink-0 text-teal" />
+      <span>Outings are public and platonic. Requests for anything else end your account.</span>
+    </p>
+  );
+}
+
+export function PageHead({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <header className="mb-6">
+      <h1 className="text-3xl">{title}</h1>
+      {children && <div className="mt-3 max-w-2xl text-muted">{children}</div>}
+    </header>
+  );
+}
+
+export function Empty({ icon, art, title, children }: { icon: IconName; art?: string; title: string; children?: React.ReactNode }) {
+  return (
+    <div className="card flex flex-col items-center gap-2 p-8 text-center">
+      {art
+        ? <Image src={art} alt="" width={600} height={600} sizes="240px" className="mb-2 w-56 max-w-full" />
+        : <Icon name={icon} className="size-8 text-teal" />}
+      <p className="font-display text-lg font-semibold text-ink">{title}</p>
+      {children && <div className="max-w-sm text-sm text-muted">{children}</div>}
+    </div>
+  );
+}

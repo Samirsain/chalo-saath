@@ -1,0 +1,16 @@
+{
+  "target": "chalo-saath (Next.js 16.5, Tailwind v4, --webpack)",
+  "verb": "redesign",
+  "depth": "full (pending the ask)",
+  "genre": "editorial (inferred: consumer, families, trust)",
+  "brand": {
+    "logo": "public/brand/logo-mark.svg (traced from the owner's PNG)",
+    "colours": "app/globals.css:5-18 teal #037d70, marigold #eb8b03, ink #134e4a, sand #faf7f2, cream #fcf4ee",
+    "faces": "app/layout.tsx:7-8 Inter (body), Plus Jakarta Sans (display)",
+    "pictures": "the owner's own flat illustrations in public/images (hero, how, activities, safety, verify, empty states)"
+  },
+  "pages": ["/", "/how-it-works", "/safety", "/companions/join", "/explore", "/c/[id]", "/legal", "/signin"],
+  "app_screens": ["/book/[companionId]", "/outings", "/outings/[id]", "/messages", "/account", "/partner", "/partner/requests", "/partner/profile", "/partner/earnings", "/admin"],
+  "before": "68 FAIL, 37 REFLEX, 21 WARN; 51 links, 26 fields, 110 handlers recorded in .hallmark/before.json",
+  "git": "not a git repo: back up app/, components/, lib/ before editing"
+}

@@ -1,0 +1,48 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { ImageResponse } from 'next/og';
+
+// WhatsApp / Instagram / X link preview. Rendered once at build time.
+export const alt = 'Chalo Saath: good company for the places you want to go. Verified people, public places, clear prices.';
+export const size = { width: 1200, height: 630 };
+export const contentType = 'image/png';
+
+export default async function Image() {
+  const file = (p: string) => readFile(join(process.cwd(), p));
+  const [bg, logo, bold, medium] = await Promise.all([
+    file('assets/og-background.jpg'),
+    file('public/brand/logo-mark.svg'),
+    file('assets/fonts/PlusJakartaSans-700.ttf'),
+    file('assets/fonts/PlusJakartaSans-500.ttf'),
+  ]);
+  const src = (buf: Buffer, type: string) => `data:${type};base64,${buf.toString('base64')}`;
+
+  return new ImageResponse(
+    (
+      <div style={{ position: 'relative', display: 'flex', width: '100%', height: '100%', fontFamily: 'Jakarta' }}>
+        <img src={src(bg, 'image/jpeg')} width={1200} height={630} alt="" style={{ position: 'absolute', inset: 0 }} />
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'center', width: 540, height: '100%', paddingLeft: 72 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+            <img src={src(logo, 'image/svg+xml')} width={66} height={88} alt="" />
+            <div style={{ display: 'flex', fontSize: 58, fontWeight: 700, letterSpacing: -1.5 }}>
+              <span style={{ color: '#037D70' }}>chalo</span>
+              <span style={{ color: '#EB8B03', marginLeft: 14 }}>saath</span>
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 34, fontSize: 48, fontWeight: 700, lineHeight: 1.12, color: '#134E4A', letterSpacing: -1 }}><span>Good company for</span><span>the places you</span><span>want to go</span></div>
+          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 22, fontSize: 24, fontWeight: 500, lineHeight: 1.35, color: '#4B5563' }}><span>Verified people · Public places</span><span>Clear prices, paid in the app</span></div>
+          <div style={{ display: 'flex', marginTop: 30 }}>
+            <span style={{ background: '#037D70', color: 'white', fontSize: 22, fontWeight: 700, padding: '10px 22px', borderRadius: 999 }}>Now in Jaipur</span>
+          </div>
+        </div>
+      </div>
+    ),
+    {
+      ...size,
+      fonts: [
+        { name: 'Jakarta', data: bold, weight: 700, style: 'normal' },
+        { name: 'Jakarta', data: medium, weight: 500, style: 'normal' },
+      ],
+    },
+  );
+}

@@ -1,17 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
-};
+// Runs on webpack: this PC's Application Control blocks Next's native SWC binary, so Turbopack can't start.
+const nextConfig: NextConfig = {};
 
 export default nextConfig;
