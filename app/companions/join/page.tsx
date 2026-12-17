@@ -8,10 +8,10 @@ import { Earnings } from './join-parts';
 export const metadata = { title: 'Become a companion' };
 
 const NEEDS: [IconName, string, string][] = [
-  ['user', '18 or older', 'Checked through DigiLocker or PAN.'],
-  ['id', 'ID and live selfie', 'We keep only the result, never your full ID number.'],
+  ['user', '18 or older', 'Confirmed with your date of birth at sign-up.'],
+  ['id', 'ID and live selfie, soon', 'Being added. We will keep only the result, never your full ID number.'],
   ['phone', 'A 10-minute video call', 'A friendly chat with our team, for the first 100 companions.'],
-  ['shield', 'The Code of Conduct', 'A short quiz on the platonic rules before you go live.'],
+  ['shield', 'The Code of Conduct', 'Read and agree to the platonic rules before you go live.'],
 ];
 
 const CONDUCT = [
@@ -22,7 +22,7 @@ const CONDUCT = [
   'Report and leave at once if anyone suggests a hotel, a home or anything physical.',
 ];
 
-const ONBOARDING = ['Sign up with mobile OTP and email', 'Code of Conduct and a short quiz', 'ID and live selfie verification', '3 to 10 clear photos, reviewed by a person', 'Your bio, languages, activities, rate and hours', 'Your UPI QR, to show at the meetup', 'A 10-minute video interview', 'Profile goes live after approval, usually within 48 hours'];
+const ONBOARDING = ['Sign up with your email', 'Read and agree to the Code of Conduct', 'ID and live selfie verification, once it launches', '3 to 10 clear photos, reviewed by a person', 'Your bio, languages, activities, rate and hours', 'Your UPI QR, to show at the meetup', 'A 10-minute video interview', 'Profile goes live after approval, usually within 48 hours'];
 
 export default function Join() {
   return (

@@ -3,7 +3,8 @@
 // Screens keep writing through update(); push() turns each change into the matching insert or update.
 // Row Level Security and column grants (migrations 0001, 0006) decide what each person may read and change.
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { register, type Booking, type Companion, type Customer, type Message, type State } from './data';
+import { register, type Booking, type Customer, type Message, type State } from './data';
+import { toCompanion } from './directory';
 import { setLocal, snapshot } from './store';
 import { supabase } from './supabase';
 
@@ -23,19 +24,6 @@ const toCustomer = (r: Row): Customer => ({
   id: r.id as string, name: String(r.name).split(' ')[0], outings: (r.outings as number) ?? 0, rating: opt<number>(r.rating) ?? null,
   verified: r.verified ? 'ID + selfie' : 'Pending', joinedDaysAgo: Math.max(0, Math.floor((Date.now() - ms(r.created_at)) / 864e5)),
 });
-const toCompanion = (r: Row): Companion => ({
-  id: r.id as string, name: String(r.name).split(' ')[0], gender: r.gender === 'Man' ? 'Man' : 'Woman', ageRange: (r.age_range as string) ?? '',
-  city: r.city as Companion['city'], languages: (r.languages as string[]) ?? [], activities: (r.activities as Companion['activities']) ?? {},
-  bio: (r.bio as string) ?? '', rating: Number(r.rating ?? 0), outings: (r.outings as number) ?? 0, responseMins: (r.response_mins as number) ?? 0,
-  cancelRate: (r.cancel_rate as number) ?? 0, police: !!r.police, tint: (r.tint as string) ?? '#037D70',
-  availability: (r.availability as Companion['availability']) ?? [], reviews: (r.reviews as Companion['reviews']) ?? [],
-});
-
-/** Everyone, signed in or not: the companions Explore lists come from the database. */
-export async function loadCompanions() {
-  const { data } = await supabase.from('companions').select('*');
-  if (data) { register(data.map(toCompanion), []); setLocal({}); }
-}
 
 let channel: RealtimeChannel | null = null;
 
@@ -69,6 +57,7 @@ export async function goLive(): Promise<boolean> {
     live: true, signedIn: true,
     verified: true, // ponytail: ID and selfie checks aren't built yet, so any account may book; gate on customers.verified once KYC ships
     me: { customer: (cu?.id as string) ?? '', companion: (co?.id as string) ?? '' },
+    ...(co ? { profile: { bio: (co.bio as string) ?? '', rates: (co.activities as State['profile']['rates']) ?? {}, availability: (co.availability as State['profile']['availability'])?.length ? co.availability as State['profile']['availability'] : Array(7).fill(null), minOutings: (co.min_outings as number) ?? 0, online: co.online !== false, venues: (co.venue_ids as string[]) ?? undefined, bioPending: !!co.bio_pending } } : {}),
     bookings: rows.map((r, i) => toBooking(r, codes[i])), messages: ((msgs ?? []) as Row[]).map(toMessage),
     reports: [], sos: [], blocked: ((bl ?? []) as Row[]).map(r => r.booking_id as string), syncError: undefined,
   });
@@ -158,6 +147,11 @@ export async function push(prev: State, next: State) {
   for (const [cid, list] of Object.entries(next.questions)) {
     for (const body of list.slice((prev.questions[cid] ?? []).length))
       await supabase.from('questions').insert({ companion_id: cid, customer_id: next.me.customer, body }).then(x => fail('your question')(x.error));
+  }
+  if (next.me.companion && prev.profile !== next.profile) {
+    const p = next.profile;
+    await supabase.from('companions').update({ bio: p.bio, activities: p.rates, availability: p.availability, min_outings: p.minOutings, online: p.online, venue_ids: p.venues ?? null, bio_pending: !!p.bioPending })
+      .eq('id', next.me.companion).then(x => fail('your profile')(x.error));
   }
   for (const id of next.blocked.filter(x => !prev.blocked.includes(x)))
     await supabase.from('blocks').insert({ booking_id: id }).then(x => fail('the block')(x.error));

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { setLocal, useDemo } from '@/lib/store';
-import { goGuest, goLive, loadCompanions } from '@/lib/live';
+import { goGuest, goLive } from '@/lib/live';
 import { supabase } from '@/lib/supabase';
 import { Icon, type IconName } from './icons';
 import { Logo } from './ui';
@@ -15,7 +15,6 @@ export function SiteHeader() {
   // One place notices the session, wherever a sign-in or confirm link lands: load the real account, or show a signed-out app.
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_REVIEW_DEMO) return; // local design review only: keep the sample data, skip Supabase
-    void loadCompanions();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) goGuest();
       else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) setTimeout(() => void goLive(), 0); // outside the auth callback, as supabase-js asks

@@ -68,7 +68,7 @@ export default function Account() {
         </div>
         <h1 className="mt-4 text-section">{me.name}</h1>
         <p className="mt-2 flex flex-wrap gap-1.5">
-          {s.verified ? <><Badge icon="id">ID verified, 18+</Badge><Badge icon="check">Selfie matched</Badge></> : <Badge tone="marigold" icon="clock">Not verified yet</Badge>}
+          {s.signedIn ? <Badge icon="check">18+ confirmed</Badge> : <Badge tone="marigold" icon="clock">Not signed in</Badge>}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <label className="btn-ghost min-h-10 cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
@@ -142,8 +142,8 @@ export default function Account() {
         <div role="tabpanel" aria-label="Settings" className="divide-y divide-rule px-(--gutter)">
           <Section title="Verification">
             <div className="flex items-center gap-4">
-              <Image src={s.verified ? '/images/verify/verification-verified.webp' : '/images/verify/verification-pending.webp'} alt="" width={600} height={600} className="size-20 rounded-lg bg-cream-3 object-cover" />
-              <p className="flex-1 text-sm text-muted">{s.verified ? 'Next selfie check in 90 days, or sooner on a new phone.' : <>Needed before your first booking. <Link className="link" href="/signin?next=/account">Verify now</Link></>}</p>
+              <Image src="/images/verify/verification-pending.webp" alt="" width={600} height={600} className="size-20 rounded-lg bg-cream-3 object-cover" />
+              <p className="flex-1 text-sm text-muted">{'ID and live selfie checks are being added. We will ask you here once they are ready.'}</p>
             </div>
           </Section>
 

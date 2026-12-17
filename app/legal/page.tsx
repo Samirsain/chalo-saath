@@ -12,7 +12,7 @@ export default function Legal() {
         <section id="terms" className="card scroll-mt-24 p-6">
           <h2 className="text-xl">Terms of use (summary)</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
-            <li>You must be 18 or older and pass ID and selfie verification before booking or hosting.</li>
+            <li>You must be 18 or older. ID and selfie verification will be required for booking and hosting once it launches.</li>
             <li>Outings are public, platonic and time-boxed, at approved venues only.</li>
             <li>Payment is made in person at the meetup, by UPI QR or cash, at the price shown in the app. Never in advance.</li>
             <li>Companions are independent service providers who set their own rates and can decline any booking.</li>

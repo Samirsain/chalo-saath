@@ -11,7 +11,7 @@ import { createAccount, findAccount, supabase, type Role } from '@/lib/supabase'
 
 type Step = 'start' | 'otp' | 'email-sent' | 'role' | 'profile' | 'companion-next';
 const ROLES: [Role, IconName, string, string][] = [
-  ['customer', 'search', 'I want to book a companion', 'Find verified people for cafes, walks and events.'],
+  ['customer', 'search', 'I want to book a companion', 'Find reviewed companions for cafes, walks and events.'],
   ['companion', 'user', 'I want to become a companion', 'Join outings in public places, on your own terms.'],
 ];
 const adultBy = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 18); return d.toISOString().slice(0, 10); };
@@ -248,9 +248,9 @@ export function SignIn({ next }: { next: string }) {
             <div className="flex flex-col gap-4 pb-6">
               <p role="status" className="flex items-center gap-2 font-semibold text-success"><Icon name="check" className="size-5" />Account created</p>
               <div className="rounded-xl bg-teal-50 p-4">
-                <p className="flex items-start gap-3 text-ink"><Icon name="id" className="mt-0.5 size-6 shrink-0 text-teal" />Next: verify your ID and a quick selfie video call before your profile goes live.</p>
+                <p className="flex items-start gap-3 text-ink"><Icon name="id" className="mt-0.5 size-6 shrink-0 text-teal" />Next: add your photos, activities and rates. Our team reviews your profile before it goes live.</p>
               </div>
-              <Link href="/partner/profile" className="btn-primary min-h-12 w-full">Start verification</Link>
+              <Link href="/partner/profile" className="btn-primary min-h-12 w-full">Complete your profile</Link>
               <Link href="/partner" className="link self-center text-sm">Do it later</Link>
             </div>
           )}

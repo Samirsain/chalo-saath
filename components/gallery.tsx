@@ -43,7 +43,7 @@ export function Gallery({ photos, name }: { photos: Photo[]; name: string }) {
           </>
         )}
       </div>
-      <p className="flex items-center gap-1.5 text-xs text-muted"><Icon name="check" className="size-3.5 text-success" />Added {photos[i]?.ago}, matched to {name}’s verified selfie</p>
+      <p className="flex items-center gap-1.5 text-xs text-muted"><Icon name="check" className="size-3.5 text-success" />Added {photos[i]?.ago}, checked by our team</p>
       {photos.length > 1 && (
         <ul className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Choose a photo">
           {photos.map((p, n) => (

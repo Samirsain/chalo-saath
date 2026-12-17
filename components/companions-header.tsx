@@ -9,7 +9,7 @@ export function CompanionsHeader({ cta = true, heading: H = 'h2', children }: { 
     <section className="grid overflow-hidden rounded-card bg-cream-2">
       <div className="p-5">
         <H className={H === 'h1' ? 'text-display-s' : ''}>Paid time doing what you enjoy, on your terms</H>
-        <p className="lead mt-5 text-ink-2">Everyone on Chalo Saath is verified, you included. Set your own rate, choose your activities and venues, and decline anything that doesn’t feel right.</p>
+        <p className="lead mt-5 text-ink-2">Every companion is reviewed before going live, you included. Set your own rate, choose your activities and venues, and decline anything that doesn’t feel right.</p>
         {cta && <Link href="/companions/join" className="btn-primary mt-5">Apply to be a companion</Link>}
         {children}
       </div>

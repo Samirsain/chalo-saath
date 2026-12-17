@@ -8,7 +8,7 @@ export const metadata = { title: 'How it works' };
 
 const CUSTOMER: [IconName, string, string][] = [
   ['calendar', 'Browse for free', 'See companions, activities and prices without an account. Photos stay blurred and only first names show until you sign in.'],
-  ['id', 'Verify once', 'Sign up with your mobile number. Before your first booking, verify your 18+ ID through DigiLocker and take a live selfie. Add one emergency contact.'],
+  ['id', 'Verify once', 'Sign up with your email and confirm you are 18 or older. Add one emergency contact. ID and live selfie checks are being added.'],
   ['pin', 'Book an activity', 'Choose the activity, a date and time between 8am and 10pm, a duration of 1 to 4 hours (up to 8 for a daytime event), and a venue from the approved list.'],
   ['wallet', 'Pay at the meetup', 'Nothing is paid in advance. Your companion has 6 hours to accept. At the meetup, after the start code, pay the price shown in the app by UPI QR or cash.'],
   ['chat', 'Coordinate in the app', 'Once accepted, chat and voice calls open for this booking only. Numbers are never shown.'],
@@ -17,12 +17,12 @@ const CUSTOMER: [IconName, string, string][] = [
 ];
 
 const COMPANION: [IconName, string, string][] = [
-  ['user', 'Apply with your phone', 'Sign up with mobile OTP and email. No joining fee, ever.'],
-  ['shield', 'Learn the Code of Conduct', 'A short quiz on the platonic rules, such as what to do if someone suggests a hotel.'],
-  ['id', 'Verify your identity', 'DigiLocker Aadhaar or PAN plus a live selfie. We keep only the result, never your full ID number.'],
+  ['user', 'Apply with your email', 'Sign up in two minutes. No joining fee, ever.'],
+  ['shield', 'Learn the Code of Conduct', 'The platonic rules, such as what to do if someone suggests a hotel.'],
+  ['id', 'Get reviewed', 'Our team reviews your profile and photos before it goes live. ID and live selfie checks are being added. From those checks we will keep only the result, never your full ID number.'],
   ['calendar', 'Build your profile', '3 to 10 clear, recent photos, a bio, languages, activities, your hourly rate and weekly hours. A person reviews every photo and bio.'],
   ['phone', 'A 10-minute video interview', 'For our first 100 companions. Police verification can be added later as a stronger badge.'],
-  ['check', 'Accept only what suits you', 'See the customer’s verification, rating and outings before you accept. Declining never costs you anything.'],
+  ['check', 'Accept only what suits you', 'See the customer’s rating and outings before you accept. Declining never costs you anything.'],
   ['wallet', 'Get paid at the meetup', 'The customer pays you the price shown in the app, in person, by UPI QR or cash, after the start code. Never ask for money in advance.'],
 ];
 

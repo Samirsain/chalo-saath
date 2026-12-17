@@ -1,16 +1,19 @@
 import { notFound } from 'next/navigation';
 import { photosOf } from '@/lib/photos';
-import { CITIES, companion } from '@/lib/data';
+import { CITIES } from '@/lib/data';
+import { getCompanion } from '@/lib/directory';
 import { BookBar } from './parts';
 import { ProfileView } from './profile-view';
 
+export const revalidate = 60;
+
 export async function generateMetadata({ params }: PageProps<'/c/[id]'>) {
-  const c = companion((await params).id);
+  const c = await getCompanion((await params).id);
   return { title: c ? `${c.name}, companion in ${CITIES[c.city].name}` : 'Companion' };
 }
 
 export default async function Profile({ params }: PageProps<'/c/[id]'>) {
-  const c = companion((await params).id);
+  const c = await getCompanion((await params).id);
   if (!c) notFound();
   return (
     <div className="pb-40">

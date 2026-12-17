@@ -145,7 +145,6 @@ export type State = {
   sos: SosEvent[];
   blocked: string[];
   waitlist: string[];
-  decisions: Record<string, string>; // admin queue item id -> outcome
   profile: { bio: string; rates: Partial<Record<ActivityKey, number>>; availability: ([number, number] | null)[]; minOutings: number; online: boolean; venues?: string[]; bioPending?: boolean };
 };
 
@@ -194,49 +193,6 @@ export function seedState(now = Date.now()): State {
     ],
     blocked: [],
     waitlist: [],
-    decisions: {},
     profile: { bio: rohan.bio, rates: { ...rohan.activities }, availability: [...rohan.availability], minOutings: 0, online: true },
   };
 }
-
-// ---------------------------------------------------------------- admin queues (static seeds; outcomes live in state.decisions)
-
-export const VERIFICATION_QUEUE = [
-  { id: 'q-v1', name: 'Pallavi', role: 'Companion', city: 'Jaipur', idType: 'DigiLocker Aadhaar', selfieMatch: 0.97, dob: '2001', quiz: '5/5', submitted: '2 h ago' },
-  { id: 'q-v2', name: 'Harsh', role: 'Companion', city: 'Jaipur', idType: 'PAN', selfieMatch: 0.71, dob: '1998', quiz: '4/5', submitted: '5 h ago', note: 'Low selfie match. Ask for a retake.' },
-  { id: 'q-v3', name: 'Tanvi', role: 'Customer', city: 'Jaipur', idType: 'DigiLocker Aadhaar', selfieMatch: 0.95, dob: '2009', quiz: 'Not taken', submitted: '1 h ago', note: 'Date of birth shows under 18. Must be rejected.' },
-];
-export const MODERATION_QUEUE = [
-  { id: 'q-m1', kind: 'Photo', who: 'Pallavi', detail: 'Head-and-shoulders photo, outdoor, daylight', auto: 'SafeSearch: very unlikely, Face match 0.96, Not stock' },
-  { id: 'q-m2', kind: 'Photo', who: 'Harsh', detail: 'Gym mirror selfie, shirtless', auto: 'SafeSearch: possible (racy), Face match 0.88' },
-  { id: 'q-m3', kind: 'Bio', who: 'Nikhil', detail: '“Fun guy, available late nights, ping me on insta for private plans”', auto: 'Blocked words: insta, private, Flag: night' },
-];
-export const VENUE_SUGGESTIONS = [
-  { id: 'q-s1', name: 'Tapri-style tea stall, Statue Circle', by: 'Customer Neha', category: 'Cafe', auto: 'Category OK' },
-  { id: 'q-s2', name: 'Hotel Royal Inn, lobby lounge', by: 'Customer Sameer', category: 'Lodging', auto: 'Lodging category is never allowed' },
-];
-export const USERS = [
-  { id: 'u-arjun', name: 'Arjun', role: 'Customer', city: 'Jaipur', status: 'Active', signals: 0 },
-  { id: 'u-sameer', name: 'Sameer', role: 'Customer', city: 'Jaipur', status: 'Active', signals: 2 },
-  { id: 'u-meera', name: 'Meera', role: 'Customer', city: 'Jaipur', status: 'Active', signals: 0 },
-  { id: 'c-aman', name: 'Aman', role: 'Companion', city: 'Jaipur', status: 'Active', signals: 1 },
-  { id: 'c-kavya', name: 'Kavya', role: 'Companion', city: 'Jaipur', status: 'Active', signals: 0 },
-  { id: 'u-x91', name: 'Nikhil', role: 'Companion applicant', city: 'Jaipur', status: 'Profile paused', signals: 3 },
-];
-export const GRIEVANCES = [
-  { id: 'g-14', at: '12 Dec', from: 'Customer', topic: 'Refund for late companion cancellation', status: 'Resolved in 2 days: full refund' },
-  { id: 'g-15', at: '14 Dec', from: 'Companion', topic: 'Appeal against 7-day suspension', status: 'Open, due 21 Dec' },
-  { id: 'g-16', at: '15 Dec', from: 'Police, Jaipur (Ashok Nagar)', topic: 'Records request for booking b-142', status: 'Open: legal review' },
-];
-export const METRICS = [
-  { label: 'Serious safety incidents', value: '0', target: '0', ok: true },
-  { label: 'Report rate', value: '1.6%', target: 'Under 2%', ok: true },
-  { label: 'Time to action on a report', value: '1 h 20 m', target: 'Under 2 h', ok: true },
-  { label: 'SOS response time', value: '1 m 05 s', target: 'Under 3 min', ok: true },
-  { label: 'Completed outings (month 2)', value: '214', target: '300 by month 3', ok: false },
-  { label: 'Booking acceptance rate', value: '68%', target: 'Over 60%', ok: true },
-  { label: 'Companion cancellation rate', value: '3.1%', target: 'Under 5%', ok: true },
-  { label: 'Repeat customers', value: '22%', target: 'Over 25%', ok: false },
-  { label: 'Average rating', value: '4.7', target: '4.5+', ok: true },
-  { label: 'Off-app attempts', value: '0.8% of messages', target: 'Falling monthly', ok: true },
-];

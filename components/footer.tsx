@@ -16,7 +16,7 @@ export function SiteFooter() {
   return (
     <footer className="on-dark bg-deep px-(--gutter) pt-10 pb-8 text-accent-ink/85">
       <p className="font-display text-xl leading-tight font-bold text-accent-ink">Good company for the places you want to go.</p>
-      <p className="mt-2 text-sm">Verified people, public places, clear prices. In an emergency, call <a className="font-semibold text-accent-ink underline underline-offset-4" href="tel:112">112</a>.</p>
+      <p className="mt-2 text-sm">Reviewed companions, public places, clear prices. In an emergency, call <a className="font-semibold text-accent-ink underline underline-offset-4" href="tel:112">112</a>.</p>
       <nav className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-x-4 gap-y-6" aria-label="Footer">
         {COLS.map(c => (
           <div key={c.title}>

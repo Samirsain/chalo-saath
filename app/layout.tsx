@@ -9,8 +9,8 @@ const jakarta = Plus_Jakarta_Sans({ variable: '--font-jakarta', subsets: ['latin
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://chalo-saath.vercel.app'),
-  title: { default: 'Chalo Saath · Verified company for outings and events', template: '%s · Chalo Saath' },
-  description: 'Book a verified companion for a public, time-boxed, platonic outing: chai at a cafe, a city walk, an event plus-one. Verified people, public places, clear prices.',
+  title: { default: 'Chalo Saath · Good company for outings and events', template: '%s · Chalo Saath' },
+  description: 'Book a reviewed companion for a public, time-boxed, platonic outing: chai at a cafe, a city walk, an event plus-one. Reviewed companions, public places, clear prices.',
   applicationName: 'Chalo Saath',
   openGraph: { siteName: 'Chalo Saath', type: 'website', locale: 'en_IN' },
   twitter: { card: 'summary_large_image' },

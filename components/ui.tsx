@@ -62,8 +62,7 @@ export function Badge({ icon, children, tone = 'ok' }: { icon?: IconName; childr
 export function VerifiedBadges({ police }: { police: boolean }) {
   return (
     <span className="flex flex-wrap gap-1.5">
-      <Badge icon="id">Verified ID</Badge>
-      <Badge icon="check">Verified selfie</Badge>
+      <Badge icon="check">Reviewed by our team</Badge>
       {police && <Badge icon="shield" tone="teal">Police verified</Badge>}
     </span>
   );

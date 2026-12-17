@@ -1,16 +1,17 @@
 'use client';
+import Link from 'next/link';
 import Image from 'next/image';
 import { useState } from 'react';
 import { CompanionCard } from '@/components/companion-card';
 import { Icon } from '@/components/icons';
 import { Empty } from '@/components/ui';
-import { ACTIVITIES, ACTIVITY_KEYS, CITIES, COMPANIONS, type ActivityKey, type CityKey } from '@/lib/data';
+import { ACTIVITIES, ACTIVITY_KEYS, CITIES, type ActivityKey, type CityKey, type Companion } from '@/lib/data';
 import { inr } from '@/lib/format';
 import { update, useDemo } from '@/lib/store';
 
 const LANGS = ['Hindi', 'English', 'Rajasthani', 'Marwari', 'Punjabi', 'Urdu'];
 
-export function Explore({ initialCity, initialActivity, covers }: { initialCity: string; initialActivity: string; covers: Record<string, string> }) {
+export function Explore({ companions, initialCity, initialActivity, covers }: { companions: Companion[]; initialCity: string; initialActivity: string; covers: Record<string, string> }) {
   const { blocked, waitlist, signedIn } = useDemo();
   const [city, setCity] = useState<CityKey>(initialCity in CITIES ? (initialCity as CityKey) : 'jaipur');
   const [activity, setActivity] = useState<ActivityKey | ''>(ACTIVITY_KEYS.includes(initialActivity as ActivityKey) ? (initialActivity as ActivityKey) : '');
@@ -21,8 +22,9 @@ export function Explore({ initialCity, initialActivity, covers }: { initialCity:
   const [sort, setSort] = useState<'rating' | 'outings' | 'price'>('rating');
   const [sheet, setSheet] = useState(false);
 
-  const rateOf = (c: (typeof COMPANIONS)[number]) => (activity ? c.activities[activity] : Math.min(...Object.values(c.activities)));
-  const results = COMPANIONS
+  const rateOf = (c: Companion) => (activity ? c.activities[activity] : Math.min(...Object.values(c.activities)));
+  const inCity = companions.filter(c => c.city === city);
+  const results = companions
     .filter(c => c.city === city && !blocked.includes(c.id))
     .filter(c => !activity || c.activities[activity] != null)
     .filter(c => !lang || c.languages.includes(lang))
@@ -101,12 +103,14 @@ export function Explore({ initialCity, initialActivity, covers }: { initialCity:
             <Image src="/images/explore-city-coming-soon.webp" alt="A crane lowering a verified-companion pin onto a city map" width={800} height={800} sizes="(min-width: 640px) 288px, 80vw" className="mx-auto w-full max-w-72 rounded-xl" />
             <div>
               <h2 className="text-2xl">We’re verifying companions in {CITIES[city].name}</h2>
-              <p className="mt-2 text-muted">Every companion passes ID, selfie and interview checks before going live, so new cities open slowly. Join the waitlist and we’ll tell you when {CITIES[city].name} opens.</p>
+              <p className="mt-2 text-muted">Every companion is reviewed by our team before going live, so new cities open slowly. Join the waitlist and we’ll tell you when {CITIES[city].name} opens.</p>
               <button className="btn-primary mt-5" disabled={onList} onClick={() => update(s => ({ waitlist: [...s.waitlist, city] }))}>
                 {onList ? 'You’re on the waitlist' : 'Join the waitlist'}
               </button>
             </div>
           </div>
+        ) : inCity.length === 0 ? (
+          <Empty icon="user" title={`Companions are joining in ${CITIES[city].name}`}>Every profile is reviewed by a person before it goes live. Check back soon, or <Link className="link" href="/companions/join">become a companion</Link>.</Empty>
         ) : results.length === 0 ? (
           <Empty icon="filter" title="No companions match these filters">Try another activity, language or price.</Empty>
         ) : (

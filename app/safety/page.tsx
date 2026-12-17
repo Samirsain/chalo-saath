@@ -5,7 +5,7 @@ export const metadata = { title: 'Safety' };
 
 const LAYERS: { title: string; icon: IconName; items: [string, string][] }[] = [
   { title: 'Before the meeting', icon: 'id', items: [
-    ['Verified adults only', 'ID plus a live selfie for both sides; date of birth must show 18 or older. We re-check your selfie every 90 days and on a new device.'],
+    ['Adults only, reviewed companions', 'Everyone confirms a date of birth showing 18 or older, and our team approves every companion before they go live. ID and live selfie checks are being added.'],
     ['Approved public venues only', 'Cafes, restaurants, malls, parks in daylight, museums, temples, gyms, event halls and wedding venues, curated per city. You can suggest a new public venue; our team approves it first.'],
     ['Never a venue', 'Hotels and hotel rooms, homes, PGs and hostels, farmhouses, cars, late-night cinema shows, bars after 10pm, or any address typed in by hand.'],
     ['Fixed time windows', 'Between 8am and 10pm, for 1 to 4 hours (up to 8 for a daytime event).'],
@@ -30,7 +30,7 @@ const LAYERS: { title: string; icon: IconName; items: [string, string][] }[] = [
 
 // Promise cards: art where we have it, otherwise a compact row with the icon beside the text.
 const PROMISES: { title: string; text: string; icon: IconName; art?: string; alt: string }[] = [
-  { title: 'Everyone is verified', text: 'Customers and companions both pass 18+ ID and live selfie checks before any booking.', icon: 'id', art: '/images/safety/everyone-verified.webp', alt: 'A young man taking a verification selfie beside an ID card with a green check and a shield' },
+  { title: 'Every companion is reviewed', text: 'Our team approves each companion and their photos before the profile goes live. ID and live selfie checks are being added.', icon: 'id', art: '/images/safety/everyone-verified.webp', alt: 'A young man taking a verification selfie beside an ID card with a green check and a shield' },
   { title: 'Only public places', text: 'Approved cafes, museums, parks and event venues. Never homes, hotels or private places.', icon: 'pin', art: '/images/safety/public-places-only.webp', alt: 'A city map with pins on a cafe, a museum and a park, and a house crossed out' },
   { title: 'SOS on every outing', text: 'One tap reaches our safety team and your emergency contact, with a call to 112.', icon: 'sos', art: '/images/safety/sos-one-tap.webp', alt: 'A young woman pointing to the red SOS button on her phone, linked to a safety shield and a support agent' },
   { title: 'Pay only at the meetup', text: 'The fixed price shown in the app, paid in person by UPI QR or cash. Never in advance, no deposits, no joining fees.', icon: 'wallet', alt: '' },
