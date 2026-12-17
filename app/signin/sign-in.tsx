@@ -69,8 +69,7 @@ export function SignIn({ next }: { next: string }) {
       <div className={entry ? 'flex flex-1 flex-col' : 'card p-6'}>
         {step === 'email' && (
           <form className="flex flex-1 flex-col" onSubmit={sendCode}>
-            <Image src="/brand/logo-mark.svg" alt="" width={36} height={48} />
-            <h1 className="mt-8 text-display">Welcome to Chalo Saath</h1>
+            <h1 className="mt-4 text-display">Welcome to Chalo Saath</h1>
             <p className="lead mt-2 text-ink-2">Sign in or create your account with your email.</p>
             <label className="mt-8 block"><span className="label">Email</span>
               <input className="field min-h-12 text-lg" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => { setEmail(e.target.value.trim()); setErr(''); }} />
