@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Skeleton } from '@/components/gate';
+import { GoogleButton } from '@/components/google-button';
 import { Icon, type IconName } from '@/components/icons';
 import { Logo } from '@/components/ui';
 import { CITIES, type CityKey } from '@/lib/data';
@@ -166,7 +167,7 @@ export function SignIn({ next }: { next: string }) {
               {!useEmail && <p className="flex items-start gap-2 text-sm text-muted"><Icon name="lock" className="mt-0.5 size-4 shrink-0 text-teal" />Your number stays private. Nobody you meet sees it.</p>}
               {errorText}
               <button className="btn-primary min-h-12 w-full" disabled={busy}>{busy && <Spinner />}{busy ? 'Sending…' : 'Continue'}</button>
-              {providers.google && <button type="button" className="btn-ghost min-h-12 w-full" onClick={google}>Continue with Google</button>}
+              {providers.google && <GoogleButton onError={setErr} onRedirect={google} />}
               {providers.phone && <button type="button" className="link min-h-11 self-center text-sm" onClick={() => { setUseEmail(u => !u); setErr(''); }}>{useEmail ? 'Use my mobile number instead' : 'Use email instead'}</button>}
               <p className="pb-6 text-center text-xs text-muted">By continuing you agree to our <Link className="link" href="/legal#terms">Terms</Link> and <Link className="link" href="/legal#privacy">Privacy Policy</Link>.</p>
             </form>
