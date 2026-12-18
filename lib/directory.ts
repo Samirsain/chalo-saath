@@ -18,10 +18,21 @@ export const toCompanion = (r: Row): Companion => ({
 
 const review = !!process.env.NEXT_PUBLIC_REVIEW_DEMO; // local design review shows the sample people
 
-// A failed read throws, so the last good page stays cached and nobody sees "no companions" because of a network blip.
+/** Asks again, up to twice, when Supabase is briefly unavailable (it reloads for a few seconds after a database change). */
+async function read<T extends { error: unknown }>(ask: (signal: AbortSignal) => PromiseLike<T>): Promise<T> {
+  for (const wait of [300, 1200]) {
+    const r = await ask(AbortSignal.timeout(5000));
+    if (!r.error) return r;
+    await new Promise(done => setTimeout(done, wait));
+  }
+  // The signal matters: without one, React answers a repeated request from memory with the same failure.
+  return ask(AbortSignal.timeout(5000));
+}
+
+// A read that still fails throws, so the last good page stays cached and nobody sees "no companions" because of a network blip.
 export async function getCompanions(): Promise<Companion[]> {
   if (review) return COMPANIONS;
-  const { data, error } = await supabase.from('companions').select(COMPANION_COLS).eq('live', true).eq('online', true).order('rating', { ascending: false, nullsFirst: false });
+  const { data, error } = await read(signal => supabase.from('companions').select(COMPANION_COLS).eq('live', true).eq('online', true).order('rating', { ascending: false, nullsFirst: false }).abortSignal(signal));
   if (error) throw new Error(`Directory: ${error.message}`);
   // A companion needs at least one activity with a price to be bookable.
   return ((data ?? []) as Row[]).map(toCompanion).filter(c => Object.keys(c.activities).length > 0);
@@ -30,7 +41,7 @@ export async function getCompanions(): Promise<Companion[]> {
 export async function getCompanion(id: string): Promise<Companion | undefined> {
   if (review) return COMPANIONS.find(c => c.id === id);
   const [{ data, error }, { data: posts }] = await Promise.all([
-    supabase.from('companions').select(COMPANION_COLS).eq('id', id).eq('live', true).maybeSingle(),
+    read(signal => supabase.from('companions').select(COMPANION_COLS).eq('id', id).eq('live', true).abortSignal(signal).maybeSingle()),
     supabase.from('media').select('url, caption, created_at').eq('owner_kind', 'companion').eq('owner_id', id).eq('kind', 'post').eq('status', 'approved').order('created_at', { ascending: false }),
   ]);
   if (error) throw new Error(`Directory: ${error.message}`);
