@@ -26,7 +26,7 @@ const TIMES = Array.from({ length: 27 }, (_, i) => 8 * 60 + i * 30); // 8:00..21
 
 /** Sign in first, so nothing typed here is lost on the way to the sign-in screen. */
 export function BookFlow({ c }: { c: Companion }) {
-  return <Gate side="customer" title={`Book an outing with ${c.name}`} next={`/book/${c.id}`}><Form c={c} /></Gate>;
+  return <Gate side="customer" next={`/book/${c.id}`}><Form c={c} /></Gate>;
 }
 
 function Form({ c }: { c: Companion }) {

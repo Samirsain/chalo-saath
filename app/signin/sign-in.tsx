@@ -33,7 +33,7 @@ export function SignIn({ next }: { next: string }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [wait, setWait] = useState(0);
-  const [role, setRole] = useState<Role | null>(forPartner ? 'companion' : null);
+  const [role, setRole] = useState<Role>(forPartner ? 'companion' : 'customer');
   const [name, setName] = useState('');
   const [dob, setDob] = useState('');
   const [city, setCity] = useState<CityKey>('jaipur');
@@ -134,7 +134,7 @@ export function SignIn({ next }: { next: string }) {
     if (dob > adultBy()) return setErr('You must be 18 or older to use Chalo Saath.');
     if (!agree) return setErr('Please confirm you are 18 or older and will meet only in public places.');
     setBusy(true);
-    const failed = await createAccount({ role: role!, full_name: name, dob, city, gender });
+    const failed = await createAccount({ role, full_name: name, dob, city, gender });
     if (failed) { setBusy(false); return setErr(failed); }
     if (role === 'companion') setStep('companion-next'); // before loading, so a new companion sees what comes next
     await goLive(true);
@@ -239,7 +239,7 @@ export function SignIn({ next }: { next: string }) {
                   </label>
                 ))}
               </div>
-              <button type="button" className="btn-primary min-h-12 w-full" disabled={!role} onClick={toProfile}>Continue</button>
+              <button type="button" className="btn-primary min-h-12 w-full" onClick={toProfile}>Continue</button>
               <button type="button" className="link min-h-11 self-center text-sm" onClick={async () => { await supabase.auth.signOut({ scope: 'local' }); setStep('start'); }}>Use a different login</button>
             </div>
           )}

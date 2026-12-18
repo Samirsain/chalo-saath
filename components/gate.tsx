@@ -4,29 +4,27 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { addProfile, goLive } from '@/lib/live';
 import { useDemo } from '@/lib/store';
-import { Icon, type IconName } from './icons';
+import { Icon } from './icons';
 
 /**
- * The one door in front of every screen that needs an account: still checking, offline, signed out, sign-up unfinished,
- * or signed in on the other side of the app. `instead` is where a companion-only login goes from a customer screen.
+ * The one door in front of the app: guests (and people mid sign-up) go to the sign-in screen and come back to `next`.
+ * `instead` is where a companion-only login goes from a customer screen.
  */
-export function Gate({ side, title, next, instead, children }: { side?: 'customer' | 'companion'; title: string; next: string; instead?: string; children: React.ReactNode }) {
-  const { ready, loadError, signedIn, needsAccount, me } = useDemo();
+export function Gate({ side, next, instead = '/partner', children }: { side?: 'customer' | 'companion'; next: string; instead?: string; children: React.ReactNode }) {
+  const { ready, loadError, signedIn, me } = useDemo();
   const router = useRouter();
-  const elsewhere = ready && signedIn && side === 'customer' && !me.customer ? (instead ?? '/partner') : null;
-  useEffect(() => { if (elsewhere) router.replace(elsewhere); }, [elsewhere, router]);
+  const to = !ready ? null : !signedIn ? `/signin?next=${encodeURIComponent(next)}` : side === 'customer' && !me.customer ? instead : null;
+  useEffect(() => { if (to) router.replace(to); }, [to, router]);
 
   if (loadError && !ready) return (
-    <Notice icon="lock" title="We couldn’t load your account" text="Check your internet connection. You are still signed in.">
+    <div className="enter px-(--gutter) pt-14">
+      <Icon name="lock" className="size-8 text-teal" />
+      <h1 className="mt-4 text-display-s">We couldn’t load your account</h1>
+      <p className="mt-2 mb-6 text-ink-2">Check your internet connection. You are still signed in.</p>
       <button type="button" className="btn-primary min-h-12 px-6" onClick={() => void goLive(true)}>Try again</button>
-    </Notice>
+    </div>
   );
-  if (!ready || elsewhere) return <Skeleton />;
-  if (!signedIn) return (
-    <Notice icon="user" title={needsAccount ? 'Finish setting up your account' : title} text={needsAccount ? 'Two short steps are left: how you will use Chalo Saath, and your details.' : 'Sign in to see this. New here? It takes about a minute.'}>
-      <Link href={`/signin?next=${encodeURIComponent(next)}`} className="btn-primary min-h-12 px-6">{needsAccount ? 'Continue' : 'Sign in'}</Link>
-    </Notice>
-  );
+  if (!ready || to) return <Skeleton />;
   if (side === 'companion' && !me.companion) return <BecomeCompanion />;
   return <>{children}</>;
 }
@@ -45,17 +43,6 @@ export function Skeleton() {
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function Notice({ icon, title, text, children }: { icon: IconName; title: string; text: string; children: React.ReactNode }) {
-  return (
-    <div className="enter px-(--gutter) pt-14">
-      <Icon name={icon} className="size-8 text-teal" />
-      <h1 className="mt-4 text-display-s">{title}</h1>
-      <p className="mt-2 mb-6 text-ink-2">{text}</p>
-      {children}
     </div>
   );
 }

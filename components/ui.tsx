@@ -4,9 +4,9 @@ import { ViewTransition } from 'react';
 import { Icon, type IconName } from './icons';
 import { STATUS_LABEL, type Status } from '@/lib/data';
 
-export function Logo({ size = 36, onDark = false }: { size?: number; onDark?: boolean }) {
+export function Logo({ size = 36, onDark = false, href = '/' }: { size?: number; onDark?: boolean; href?: string }) {
   return (
-    <Link href="/" className="flex items-center gap-2 rounded-md" aria-label="Chalo Saath home">
+    <Link href={href} className="flex items-center gap-2 rounded-md" aria-label="Chalo Saath home">
       <Image src="/brand/logo-mark.svg" alt="" width={Math.round(size * 0.75)} height={size} />
       <span className="font-display text-xl font-bold tracking-tight">
         <span className={onDark ? 'text-accent-ink' : 'text-teal'}>chalo</span> <span className="text-marigold">saath</span>
@@ -16,15 +16,15 @@ export function Logo({ size = 36, onDark = false }: { size?: number; onDark?: bo
 }
 
 /** `face` names the person so the same face moves from a list to their profile, the booking and the outing. Use it once per person on a screen. */
-export function Avatar({ face, ...p }: { name: string; tint: string; size?: string; blurred?: boolean; src?: string; face?: string }) {
+export function Avatar({ face, ...p }: { name: string; tint: string; size?: string; src?: string; face?: string }) {
   return face ? <ViewTransition name={`face-${face}`} share="face" default="none"><Face {...p} /></ViewTransition> : <Face {...p} />;
 }
 
-function Face({ name, tint, size = 'size-14', blurred = false, src }: { name: string; tint: string; size?: string; blurred?: boolean; src?: string }) {
+function Face({ name, tint, size = 'size-14', src }: { name: string; tint: string; size?: string; src?: string }) {
   // Real photo when the person has one (head and shoulders), initials otherwise
   if (src) return (
     <span className={`${size} relative inline-block shrink-0 overflow-hidden rounded-full ring-2 ring-surface`} aria-hidden="true">
-      <Image src={src} alt="" fill sizes="80px" className={`object-cover object-top ${blurred ? 'scale-125 blur-md' : ''}`} />
+      <Image src={src} alt="" fill sizes="80px" className="object-cover object-top" />
     </span>
   );
   return (

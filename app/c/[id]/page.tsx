@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { Gate } from '@/components/gate';
 import { photosOf } from '@/lib/photos';
 import { CITIES } from '@/lib/data';
 import { getCompanion } from '@/lib/directory';
@@ -16,9 +17,9 @@ export default async function Profile({ params }: PageProps<'/c/[id]'>) {
   const c = await getCompanion((await params).id);
   if (!c || Object.keys(c.activities).length === 0) notFound();
   return (
-    <div className="pb-10">
+    <Gate next={`/c/${c.id}`}><div className="pb-10">
       <ProfileView c={c} photos={photosOf(c.id)} />
       <BookBar id={c.id} name={c.name} from={Math.min(...Object.values(c.activities))} paused={c.paused} />
-    </div>
+    </div></Gate>
   );
 }

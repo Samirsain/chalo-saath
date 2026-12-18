@@ -16,7 +16,7 @@ import { useDemo, useNow } from '@/lib/store';
 const TABS = ['Posts', 'Outings', 'Settings'] as const;
 
 export default function Page() {
-  return <Gate side="customer" title="Your account" next="/account" instead="/partner/profile"><Account /></Gate>;
+  return <Gate side="customer" next="/account" instead="/partner/profile"><Account /></Gate>;
 }
 
 function Account() {

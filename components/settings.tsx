@@ -38,7 +38,7 @@ export function Settings({ side }: { side: 'customer' | 'companion' }) {
   async function leave() {
     setBusy('leave');
     await supabase.auth.signOut({ scope: 'local' });
-    router.push('/');
+    location.replace('/'); // a full load: nothing of this account stays in memory, and the landing page wins over the sign-in redirect
   }
   async function remove() {
     setBusy('delete'); setErr('');
@@ -82,6 +82,12 @@ export function Settings({ side }: { side: 'customer' | 'companion' }) {
           <p>Chats are kept for 180 days for safety reviews, then deleted. <Link className="link" href="/legal#privacy">Privacy summary</Link></p>
           <button type="button" className="btn-ghost mt-3 w-full" onClick={download}>Download my data</button>
         </Row>
+      </div>
+
+      <div className="mt-6 divide-y divide-rule border-y border-rule">
+        {([['shield', 'Safety rules', '/safety'], ['calendar', 'How it works', side === 'companion' ? '/how-it-works?for=companions' : '/how-it-works']] as const).map(([icon, label, href]) => (
+          <Link key={href} href={href} transitionTypes={['nav-forward']} className={LINE}><Icon name={icon} className="size-5 shrink-0 text-teal" /><span className="flex-1">{label}</span><Icon name="chevron" className="size-4 text-muted" /></Link>
+        ))}
       </div>
 
       <div className="mt-6 divide-y divide-rule border-y border-rule">

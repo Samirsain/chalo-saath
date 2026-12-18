@@ -7,7 +7,7 @@ export const metadata = { title: { default: 'Companion dashboard', template: '%s
 /** Guests sign in first, customers are offered a companion profile, companions get their screens. */
 export default function PartnerLayout({ children }: LayoutProps<'/partner'>) {
   return (
-    <Gate side="companion" title="Your companion account" next="/partner">
+    <Gate side="companion" next="/partner">
       <PartnerNav />
       {children}
     </Gate>

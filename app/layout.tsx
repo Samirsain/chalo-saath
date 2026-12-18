@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en-IN" className={`${inter.variable} ${jakarta.variable} h-full`}>
       <body className="bg-paper-3">
         {/* The app: one phone-width column, centred on wider screens */}
-        <div className="relative mx-auto flex min-h-dvh w-full max-w-(--container) flex-col border-rule bg-paper pb-[calc(var(--tabbar)+env(safe-area-inset-bottom))] min-[30rem]:border-x">
+        <div className="relative mx-auto flex min-h-dvh w-full max-w-(--container) flex-col border-rule bg-paper pb-[calc(var(--tabbar)+env(safe-area-inset-bottom))] has-[[data-no-tabs]]:pb-0 min-[30rem]:border-x">
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-(--z-modal) focus:m-2 focus:rounded focus:bg-surface focus:p-2">Skip to content</a>
           <SiteHeader />
           <main id="main" className="flex-1">{children}</main>

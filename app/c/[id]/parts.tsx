@@ -7,7 +7,7 @@ import { update, useDemo } from '@/lib/store';
 
 /** Up to 3 short, text-only questions before booking, through the same filter as chat. */
 export function AskQuestion({ id, name }: { id: string; name: string }) {
-  const { questions, answers, signedIn, me } = useDemo();
+  const { questions, answers, me } = useDemo();
   const sent = questions[id] ?? [];
   const replies = answers?.[id] ?? [];
   const [text, setText] = useState('');
@@ -15,7 +15,7 @@ export function AskQuestion({ id, name }: { id: string; name: string }) {
   const [busy, setBusy] = useState(false);
   const left = PRE_BOOKING_QUESTIONS - sent.length;
 
-  if (signedIn && !me.customer) return null; // a companion-only login can't ask or book
+  if (!me.customer) return null; // a companion-only login can't ask or book
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -44,9 +44,7 @@ export function AskQuestion({ id, name }: { id: string; name: string }) {
           ))}
         </ul>
       )}
-      {!signedIn ? (
-        <Link href={`/signin?next=${encodeURIComponent(`/c/${id}`)}`} className="btn-ghost mt-4 w-full">Sign in to ask</Link>
-      ) : left > 0 ? (
+      {left > 0 ? (
         <form onSubmit={send} className="mt-4 space-y-2">
           <label className="sr-only" htmlFor="q">Your question</label>
           <textarea id="q" className="field min-h-20 py-2" maxLength={200} value={text} onChange={e => { setText(e.target.value); setNote(null); }} placeholder="Is Saturday morning good for a walk?" />
@@ -63,17 +61,17 @@ export function AskQuestion({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** The bar at the foot of a profile. What it offers depends on who is looking: a guest, a customer, the companion themselves, or a companion-only login. */
+/** The bar at the foot of a profile. What it offers depends on who is looking: a customer, the companion themselves, or a companion-only login. */
 export function BookBar({ id, name, from, paused }: { id: string; name: string; from: number; paused?: boolean }) {
-  const { ready, signedIn, me, bookings, blocked } = useDemo();
+  const { me, bookings, blocked } = useDemo();
   const mine = me.companion === id;
-  const hostOnly = signedIn && !me.customer && !mine;
+  const hostOnly = !me.customer && !mine;
   const isBlocked = bookings.some(b => b.companionId === id && blocked.includes(b.id));
   const [line, action] = mine ? ['Your public profile', <Link key="a" href="/partner/profile?tab=Details" className="btn-ghost">Edit details</Link>]
     : hostOnly ? ['You’re signed in as a companion', <Link key="a" href="/partner/profile?tab=Settings" className="btn-ghost">Book too</Link>]
     : isBlocked ? [`You blocked ${name}`, null]
     : paused ? [`${name} isn’t taking bookings right now`, null]
-    : [`From ${inr(from)} an hour`, <Link key="a" href={!ready || signedIn ? `/book/${id}` : `/signin?next=${encodeURIComponent(`/book/${id}`)}`} transitionTypes={['nav-forward']} className="btn-primary min-h-12">{ready && !signedIn ? 'Sign in to book' : `Book ${name}`}</Link>];
+    : [`From ${inr(from)} an hour`, <Link key="a" href={`/book/${id}`} transitionTypes={['nav-forward']} className="btn-primary min-h-12">Book {name}</Link>];
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-(--container) border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
       <div className="wrap flex min-h-18 items-center gap-4 py-3">

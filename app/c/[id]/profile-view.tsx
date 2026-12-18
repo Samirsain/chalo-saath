@@ -15,9 +15,9 @@ import { AskQuestion } from './parts';
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const TABS = ['About', 'Posts', 'Reviews'] as const;
 
-/** A companion's profile, app style: photo, figures and bio, then prices and hours, posts and reviews. Photos blur for guests. */
+/** A companion's profile, app style: photo, figures and bio, then prices and hours, posts and reviews. */
 export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
-  const { signedIn, me } = useDemo();
+  const { me } = useDemo();
   const mine = me.companion === c.id;
   const now = useNow();
   const [tab, setTab] = useState<(typeof TABS)[number]>('About');
@@ -31,7 +31,7 @@ export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
         <Link href={mine ? '/partner/profile' : '/explore'} transitionTypes={['nav-back']} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal"><Icon name="arrow" className="size-4 rotate-180" />{mine ? 'Your profile' : 'Explore'}</Link>
       </div>
       {mine && <p className="mx-(--gutter) mb-4 rounded-lg bg-teal-50 px-3 py-2.5 text-sm text-ink">This is how customers see you.</p>}
-      <ProfileHead name={c.name} face={<ProfilePicture name={c.name} tint={c.tint} src={c.photo ?? all[0]?.url} blurred={!signedIn} face={c.id} />}
+      <ProfileHead name={c.name} face={<ProfilePicture name={c.name} tint={c.tint} src={c.photo ?? all[0]?.url} face={c.id} />}
         figures={[['Rating', c.rating ? c.rating.toFixed(1) : 'New'], ['Outings', String(c.outings)], ['From', `${inr(Math.min(...acts.map(([, r]) => r)))}/hr`]]}>
         <p className="mt-1 text-sm text-muted">{[c.ageRange && `Age ${c.ageRange}`, CITIES[c.city].name, c.languages.join(', ')].filter(Boolean).join(', ')}</p>
         {c.bio && <p className="mt-2 text-pretty text-ink-2">{c.bio}</p>}
@@ -43,12 +43,7 @@ export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
       <TabPanel key={tab} tab={tab}>
       {tab === 'Posts' && (
         <section className="relative pt-0.5">
-          <PostGrid posts={all} name={c.name} blurred={!signedIn} empty={<p className="px-(--gutter) py-10 text-center text-sm text-muted">{c.name} hasn’t shared any photos yet.</p>} />
-          {!signedIn && all.length > 0 && (
-            <div className="absolute inset-0 grid place-items-center bg-ink/20 p-4">
-              <Link href={`/signin?next=/c/${c.id}`} className="btn-ghost">Sign in to see photos</Link>
-            </div>
-          )}
+          <PostGrid posts={all} name={c.name} empty={<p className="px-(--gutter) py-10 text-center text-sm text-muted">{c.name} hasn’t shared any photos yet.</p>} />
         </section>
       )}
 

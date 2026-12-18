@@ -7,8 +7,8 @@ import { inr } from '@/lib/format';
 export const metadata = { title: 'How it works' };
 
 const CUSTOMER: [IconName, string, string][] = [
-  ['calendar', 'Browse for free', 'See companions, activities and prices without an account. Photos stay blurred and only first names show until you sign in.'],
-  ['id', 'Verify once', 'Sign up with your email and confirm you are 18 or older. Add one emergency contact. ID and live selfie checks are being added.'],
+  ['user', 'Create your free account', 'Sign in with Google or your email and confirm you are 18 or older. It takes about a minute.'],
+  ['search', 'Find a companion', 'See every companion’s activities, prices, hours and reviews. Only first names show. Add an emergency contact in your settings.'],
   ['pin', 'Book an activity', 'Choose the activity, a date and time between 8am and 10pm, a duration of 1 to 4 hours (up to 8 for a daytime event), and a venue from the approved list.'],
   ['wallet', 'Pay at the meetup', 'Nothing is paid in advance. Your companion has 6 hours to accept. At the meetup, after the start code, pay the price shown in the app by UPI QR or cash.'],
   ['chat', 'Coordinate in the app', 'Once accepted, a chat opens for this booking only. Phone numbers are never shown.'],
@@ -98,7 +98,7 @@ export default async function HowItWorks({ searchParams }: PageProps<'/how-it-wo
             </ul>
           </section>
           <RuleNote />
-          <Link href={forCompanions ? '/companions/join' : '/explore'} className="btn-primary w-full">{forCompanions ? 'Apply to be a companion' : 'Explore companions'}</Link>
+          <Link href={forCompanions ? '/companions/join' : '/signin?next=/explore'} className="btn-primary w-full">{forCompanions ? 'Apply to be a companion' : 'Find a companion'}</Link>
         </aside>
       </div>
     </>

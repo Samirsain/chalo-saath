@@ -9,11 +9,12 @@ import { landing, supabase } from '@/lib/supabase';
 import { Icon, type IconName } from './icons';
 import { Logo } from './ui';
 
-/** The app's top bar: the wordmark, and Sign in when signed out. Everything else lives in the tab bar. */
+/** The top bar: the wordmark, and Sign in for visitors. Everything else lives in the tab bar. */
 export function SiteHeader() {
   const path = usePathname();
   const router = useRouter();
-  const { signedIn, syncError, ready, needsAccount } = useDemo();
+  const { signedIn, syncError, ready, needsAccount, me } = useDemo();
+  const home = me.customer ? '/explore' : '/partner';
   // One place notices the session, wherever a sign-in or confirm link lands: load the real account, or show a signed-out app.
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_REVIEW_DEMO) return; // local design review only: keep the sample data, skip Supabase
@@ -26,11 +27,14 @@ export function SiteHeader() {
   // An email link can land on any page. If it failed, or the sign-up isn't finished, the sign-in screen takes over from there.
   const resume = path !== '/signin' && landing.fromLink && (!!landing.error || needsAccount);
   useEffect(() => { if (resume) { landing.fromLink = false; router.replace('/signin'); } }, [resume, router]);
+  // The landing page is for visitors. Signed in, the app opens instead (the script on the page does the same before the first paint).
+  const enter = path === '/' && ready && signedIn;
+  useEffect(() => { if (enter) router.replace(home); }, [enter, home, router]);
   if (path === '/signin') return null;
   return (
     <header style={{ viewTransitionName: 'app-header' }} className="sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
       <div className="flex h-14 items-center justify-between gap-4 px-(--gutter)">
-        <Logo size={32} />
+        <Logo size={32} href={signedIn ? home : '/'} />
         {ready && !signedIn && <Link href="/signin" className="btn-primary min-h-10 px-4">{needsAccount ? 'Finish sign-up' : 'Sign in'}</Link>}
       </div>
       {syncError && (
@@ -44,12 +48,14 @@ export function SiteHeader() {
 
 type Tab = { href: string; label: string; icon: IconName; badge?: number; match?: (p: string) => boolean };
 
-/** Bottom tab bar, like a phone app. Detail screens with their own bottom bar (profile, booking, an open outing) hide it. */
+/** Bottom tab bar, like a phone app, for signed-in people only. Detail screens with their own bottom bar (profile, booking, an open outing) hide it. */
 export function TabBar() {
   const path = usePathname();
-  const { signedIn, bookings, me, ready } = useDemo();
+  const { signedIn, bookings, me } = useDemo();
   const now = useNow();
   if (['/admin', '/signin', '/book/', '/c/'].some(p => path.startsWith(p)) || /^\/outings\/[^/]+/.test(path)) return null;
+
+  if (!signedIn) return <span hidden data-no-tabs />; // layout.tsx drops the space kept for the bar
 
   // The companion side has its own tabs. A login with both profiles sees them under /partner; a companion-only login sees them everywhere.
   const partner = !!me.companion && (!me.customer || path.startsWith('/partner'));
@@ -63,17 +69,15 @@ export function TabBar() {
         { href: '/partner/profile', label: 'Profile', icon: 'user' },
       ]
     : [
-        { href: '/', label: 'Home', icon: 'home', match: p => p === '/' || ['/how-it-works', '/safety', '/companions', '/legal'].some(x => p.startsWith(x)) },
         { href: '/explore', label: 'Explore', icon: 'search' },
         { href: '/outings', label: 'Outings', icon: 'calendar' },
         { href: '/messages', label: 'Messages', icon: 'chat' },
-        signedIn || !ready ? { href: '/account', label: 'Account', icon: 'user' } : { href: '/signin', label: 'Sign in', icon: 'user' },
+        { href: '/account', label: 'Account', icon: 'user' },
       ];
 
   return (
     <nav style={{ viewTransitionName: 'app-tabs' }} aria-label={partner ? 'Companion' : 'Main'} className="fixed inset-x-0 bottom-0 z-(--z-sticky-nav) mx-auto max-w-(--container) border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
-      {/* Until the session is known the bar keeps its height but shows no tabs, so they never switch under a finger */}
-      <ul className={`grid h-(--tabbar) transition-opacity duration-(--dur-micro) ${ready ? '' : 'invisible opacity-0'}`} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+      <ul className="enter grid h-(--tabbar)" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map(t => {
           const on = t.match ? t.match(path) : path === t.href || path.startsWith(t.href + '/');
           return (

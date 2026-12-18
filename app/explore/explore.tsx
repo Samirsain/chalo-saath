@@ -10,7 +10,7 @@ import { inr } from '@/lib/format';
 import { update, useDemo } from '@/lib/store';
 
 export function Explore({ companions, initialCity, initialActivity, covers }: { companions: Companion[]; initialCity: string; initialActivity: string; covers: Record<string, string> }) {
-  const { blocked, bookings, waitlist, signedIn, ready } = useDemo();
+  const { blocked, bookings, waitlist } = useDemo();
   const hidden = new Set(bookings.filter(b => blocked.includes(b.id)).map(b => b.companionId));
   const [city, setCity] = useState<CityKey>(initialCity in CITIES ? (initialCity as CityKey) : 'jaipur');
   const [activity, setActivity] = useState<ActivityKey | ''>(ACTIVITY_KEYS.includes(initialActivity as ActivityKey) ? (initialActivity as ActivityKey) : '');
@@ -74,7 +74,6 @@ export function Explore({ companions, initialCity, initialActivity, covers }: { 
         <div className="min-w-0">
           <h1 className="text-display-s">Companions in {CITIES[city].name}</h1>
           <p className="mt-2 text-ink-2" role="status">{results.length} {results.length === 1 ? 'person' : 'people'}{activity ? ` for ${ACTIVITIES[activity].label.toLowerCase()}` : ', each reviewed by our team'}</p>
-          {ready && !signedIn && <p className="mt-1 text-sm text-muted"><Link className="link" href="/signin?next=/explore">Sign in</Link> to see photos clearly.</p>}
         </div>
         {/* Activity first: it is the one choice that changes every price in the list */}
         <div role="group" aria-label="Activity" className="-mx-(--gutter) mt-4 flex gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]">
