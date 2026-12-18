@@ -1,10 +1,9 @@
+import { Suspense } from 'react';
 import { SignIn } from './sign-in';
 
 export const metadata = { title: 'Sign in' };
 
-export default async function Page({ searchParams }: PageProps<'/signin'>) {
-  const next = (await searchParams).next;
-  // Only same-site paths, never an open redirect.
-  const safe = typeof next === 'string' && /^\/(?![\/\\])/.test(next) ? next : '/explore';
-  return <SignIn next={safe} />;
+// Prebuilt: the address is read in the browser, so a tap on "Find a companion" never waits for a server.
+export default function Page() {
+  return <Suspense fallback={<div className="min-h-dvh" />}><SignIn /></Suspense>;
 }

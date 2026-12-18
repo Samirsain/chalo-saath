@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { GoogleButton } from '@/components/google-button';
 import { Icon, type IconName } from '@/components/icons';
@@ -20,7 +20,9 @@ const adultBy = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 18
 const ERR = 'auth-err';
 const RESEND_S = 60; // Supabase allows one message a minute
 
-export function SignIn({ next }: { next: string }) {
+export function SignIn() {
+  const asked = useSearchParams().get('next') ?? '';
+  const next = /^\/(?![\/\\])/.test(asked) ? asked : '/explore'; // only same-site paths, never an open redirect
   const router = useRouter();
   // The header owns the session: it loads the account after a link, a code or Google. This screen only reacts to what it found.
   const { ready, loadError, signedIn, needsAccount, me } = useDemo();

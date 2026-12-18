@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
 import { NEW_TILE, NewPost, OwnHead, PostGrid, ProfilePicture } from '@/components/profile';
@@ -12,13 +13,15 @@ import { Progress, useSteps, type Section } from '../steps';
 import { ProfileEditor } from './editor';
 
 const TABS = ['Posts', 'Details', 'Settings'] as const;
+const SECTIONS: (Section | '')[] = ['bio', 'languages', 'rates', 'hours', 'accept'];
 
 /** A companion's own profile: what customers see at the top, then their photos, the details they can change, and settings. */
-export function PartnerProfile({ initial, initialOpen }: { initial: (typeof TABS)[number]; initialOpen: Section | '' }) {
+export function PartnerProfile() {
+  const ask = useSearchParams(); // ?tab=Details&open=bio, from the dashboard's steps
   const { media = [], me: ids, bookings, profile } = useDemo();
   const { steps, left, next, approved } = useSteps();
-  const [tab, setTab] = useState(initial);
-  const [open, setOpen] = useState(initialOpen);
+  const [tab, setTab] = useState(TABS.find(t => t === ask.get('tab')) ?? 'Posts');
+  const [open, setOpen] = useState(SECTIONS.find(s => s === ask.get('open')) ?? '');
   const me = companion(ids.companion)!;
   const posts = media.filter(p => p.owner === 'companion' && p.kind === 'post');
   const pendingFace = media.find(p => p.owner === 'companion' && p.kind === 'avatar' && p.status === 'in_review')?.url;

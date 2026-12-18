@@ -1,19 +1,13 @@
-import { Gate } from '@/components/gate';
+import { Suspense } from 'react';
+import { Skeleton } from '@/components/gate';
 import { getCompanions } from '@/lib/directory';
 import { covers } from '@/lib/photos';
-import { Explore } from './explore';
+import { ExploreScreen } from './explore';
 
 export const metadata = { title: 'Explore companions' };
-export const revalidate = 60; // newly approved companions appear within a minute
+export const revalidate = 60; // prebuilt, refreshed every minute: newly approved companions appear within a minute
 
-export default async function Page({ searchParams }: PageProps<'/explore'>) {
-  const sp = await searchParams;
-  const pick = (v: unknown, d: string) => (typeof v === 'string' ? v : d);
+export default async function Page() {
   const companions = await getCompanions();
-  const city = pick(sp.city, 'jaipur'), activity = pick(sp.activity, '');
-  return (
-    <Gate side="customer" next={activity ? `/explore?${new URLSearchParams({ city, activity })}` : '/explore'}>
-      <Explore companions={companions} initialCity={city} initialActivity={activity} covers={covers(companions.map(c => c.id))} />
-    </Gate>
-  );
+  return <Suspense fallback={<Skeleton />}><ExploreScreen companions={companions} covers={covers(companions.map(c => c.id))} /></Suspense>;
 }

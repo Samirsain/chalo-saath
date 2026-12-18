@@ -1,15 +1,27 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { CompanionCard } from '@/components/companion-card';
+import { Gate } from '@/components/gate';
 import { Icon } from '@/components/icons';
 import { Empty } from '@/components/ui';
 import { ACTIVITIES, ACTIVITY_KEYS, CITIES, LANGUAGES, type ActivityKey, type CityKey, type Companion } from '@/lib/data';
 import { inr } from '@/lib/format';
 import { update, useDemo } from '@/lib/store';
 
-export function Explore({ companions, initialCity, initialActivity, covers }: { companions: Companion[]; initialCity: string; initialActivity: string; covers: Record<string, string> }) {
+/** Guests sign in first and come back to the same city and activity. */
+export function ExploreScreen({ companions, covers }: { companions: Companion[]; covers: Record<string, string> }) {
+  const ask = useSearchParams();
+  return (
+    <Gate side="customer" next={ask.size ? `/explore?${ask}` : '/explore'}>
+      <Explore companions={companions} covers={covers} initialCity={ask.get('city') ?? 'jaipur'} initialActivity={ask.get('activity') ?? ''} />
+    </Gate>
+  );
+}
+
+function Explore({ companions, initialCity, initialActivity, covers }: { companions: Companion[]; initialCity: string; initialActivity: string; covers: Record<string, string> }) {
   const { blocked, bookings, waitlist } = useDemo();
   const hidden = new Set(bookings.filter(b => blocked.includes(b.id)).map(b => b.companionId));
   const [city, setCity] = useState<CityKey>(initialCity in CITIES ? (initialCity as CityKey) : 'jaipur');

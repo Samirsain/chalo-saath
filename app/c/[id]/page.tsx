@@ -7,6 +7,7 @@ import { BookBar } from './parts';
 import { ProfileView } from './profile-view';
 
 export const revalidate = 60;
+export const generateStaticParams = () => []; // built on the first visit, then served ready-made and refreshed every minute
 
 export async function generateMetadata({ params }: PageProps<'/c/[id]'>) {
   const c = await getCompanion((await params).id);

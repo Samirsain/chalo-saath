@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
 import { Chat, ReportForm, ShareLocation, SosButton } from '@/components/outing';
@@ -21,7 +22,8 @@ function setStatus(id: string, status: Status, extra: Partial<Booking> = {}, not
   }));
 }
 
-export function OutingDetail({ id, side: asked }: { id: string; side: Side }) {
+export function OutingDetail({ id }: { id: string }) {
+  const asked: Side = useSearchParams().get('as') === 'companion' ? 'companion' : 'customer';
   const now = useNow();
   const { bookings, me, live: isLive } = useDemo();
   const b = bookings.find(x => x.id === id);
