@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Chalo Saath',
     short_name: 'Chalo Saath',
-    description: 'Verified company for outings and events. Public places, clear prices.',
+    description: 'Good company for outings and events. Public places, clear prices.',
     start_url: '/',
     display: 'standalone',
     background_color: '#FCF4EE',

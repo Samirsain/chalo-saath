@@ -4,30 +4,36 @@ import { COMPANIONS, type Companion } from './data';
 import { supabase } from './supabase';
 
 type Row = Record<string, unknown>;
+// Never '*': full names and dates of birth are private (migration 0013).
+export const COMPANION_COLS = 'id, first_name, gender, age_range, city, languages, activities, bio, bio_pending, rating, outings, response_mins, cancel_rate, police, tint, availability, online, min_outings, venue_ids, live, reviews, photo_url';
+
 export const toCompanion = (r: Row): Companion => ({
-  id: r.id as string, name: String(r.name).split(' ')[0], gender: r.gender === 'Man' ? 'Man' : 'Woman', ageRange: (r.age_range as string) ?? '',
+  id: r.id as string, name: String(r.first_name ?? ''), gender: r.gender === 'Man' || r.gender === 'Woman' ? r.gender : undefined, ageRange: (r.age_range as string) ?? '',
   city: r.city as Companion['city'], languages: (r.languages as string[]) ?? [], activities: (r.activities as Companion['activities']) ?? {},
-  bio: (r.bio as string) ?? '', rating: Number(r.rating ?? 0), outings: (r.outings as number) ?? 0, responseMins: (r.response_mins as number) ?? 0,
+  bio: (r.bio as string) ?? '', rating: r.rating == null ? null : Number(r.rating), outings: (r.outings as number) ?? 0, responseMins: (r.response_mins as number) ?? 0,
   cancelRate: (r.cancel_rate as number) ?? 0, police: !!r.police, tint: (r.tint as string) ?? '#037D70',
   availability: (r.availability as Companion['availability']) ?? [], reviews: (r.reviews as Companion['reviews']) ?? [],
-  photo: (r.photo_url as string) ?? undefined,
+  photo: (r.photo_url as string) ?? undefined, paused: r.online === false, minOutings: (r.min_outings as number) ?? 0, venueIds: (r.venue_ids as string[]) ?? undefined,
 });
 
 const review = !!process.env.NEXT_PUBLIC_REVIEW_DEMO; // local design review shows the sample people
 
+// A failed read throws, so the last good page stays cached and nobody sees "no companions" because of a network blip.
 export async function getCompanions(): Promise<Companion[]> {
   if (review) return COMPANIONS;
-  const { data } = await supabase.from('companions').select('*').eq('live', true).order('rating', { ascending: false });
+  const { data, error } = await supabase.from('companions').select(COMPANION_COLS).eq('live', true).eq('online', true).order('rating', { ascending: false, nullsFirst: false });
+  if (error) throw new Error(`Directory: ${error.message}`);
   // A companion needs at least one activity with a price to be bookable.
   return ((data ?? []) as Row[]).map(toCompanion).filter(c => Object.keys(c.activities).length > 0);
 }
 
 export async function getCompanion(id: string): Promise<Companion | undefined> {
   if (review) return COMPANIONS.find(c => c.id === id);
-  const [{ data }, { data: posts }] = await Promise.all([
-    supabase.from('companions').select('*').eq('id', id).eq('live', true).maybeSingle(),
+  const [{ data, error }, { data: posts }] = await Promise.all([
+    supabase.from('companions').select(COMPANION_COLS).eq('id', id).eq('live', true).maybeSingle(),
     supabase.from('media').select('url, caption, created_at').eq('owner_kind', 'companion').eq('owner_id', id).eq('kind', 'post').eq('status', 'approved').order('created_at', { ascending: false }),
   ]);
+  if (error) throw new Error(`Directory: ${error.message}`);
   if (!data) return undefined;
   return { ...toCompanion(data), posts: ((posts ?? []) as Row[]).map(p => ({ url: p.url as string, caption: (p.caption as string) ?? null, at: Date.parse(String(p.created_at)) })) };
 }

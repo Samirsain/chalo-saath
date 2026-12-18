@@ -4,8 +4,6 @@ export const COMMISSION = 0; // no platform fee for now: customers pay companion
 export const GST_ON_FEE = 0.18;
 export const OPEN_HOUR = 8; // bookings 8am..10pm
 export const CLOSE_HOUR = 22;
-export const CALL_FROM = 7; // calls 7am..10pm
-export const CALL_CAP_MIN = 10;
 export const ACCEPT_WINDOW_H = 6;
 export const PRE_BOOKING_QUESTIONS = 3;
 
@@ -52,9 +50,15 @@ export function slotProblem(startAt: number, hours: number, isEvent: boolean, ve
   return null;
 }
 
-export function callAllowed(ts: number): boolean {
-  const h = istHour(ts);
-  return h >= CALL_FROM && h < CLOSE_HOUR;
+/** A request nobody answered in time: 6 hours, or the start of the outing if that comes first. */
+export function lapsed(b: { status: string; createdAt: number; startAt: number }, now: number): boolean {
+  return b.status === 'requested' && now >= Math.min(b.createdAt + ACCEPT_WINDOW_H * 36e5, b.startAt);
+}
+
+/** An Indian mobile number as +91XXXXXXXXXX, or null. Accepts spaces, dashes, 0 or +91 in front. */
+export function indianMobile(raw: string): string | null {
+  const d = raw.replace(/[\s\-()]/g, '').replace(/^(\+?91|0)(?=\d{10}$)/, '');
+  return /^[6-9]\d{9}$/.test(d) ? `+91${d}` : null;
 }
 
 export function fmtHour(h: number): string {
@@ -76,9 +80,9 @@ const EXPLICIT = ['sex', 'sexy', 'nude', 'nudes', 'hookup', 'hook up', 'sleep wi
 const RISKY = ['room', 'hotel', 'night', 'overnight', 'extra service', 'full service', 'massage', 'my place', 'your place', 'alone', 'private', 'ghar', 'kamra', 'lodge'];
 
 const BLOCKS: [RegExp, string][] = [
-  [/(?:\+?91[\s-]*)?(?:\d[\s\-.()]*){10,}/, 'Phone numbers can’t be shared. Calls stay in the app so numbers are never shown.'],
+  [/(?:\+?91[\s-]*)?(?:\d[\s\-.()]*){10,}/, 'Phone numbers can’t be shared. Please keep talking here.'],
   [/[\w.+-]+@[\w-]+\.[a-z]{2,}/, 'Email addresses can’t be shared. Please keep talking here.'],
-  [/\b[\w.-]{2,}@[a-z]{2,}\b/, 'UPI IDs can’t be shared. All payments go through the app.'],
+  [/\b[\w.-]{2,}@[a-z]{2,}\b/, 'UPI IDs can’t be shared. You pay in person, at the meetup.'],
   [/(https?:\/\/|www\.|\b[\w-]+\.(com|in|me|io|net|org|ly|link|co)\b)/, 'Links can’t be shared in chat.'],
   [/\b(insta(gram)?|snap(chat)?|telegram|whats\s?app|facebook|fb|wa\.me)\b|(^|\s)@[a-z0-9_.]{3,}/, 'Social handles and other apps can’t be shared. Chat stays here for everyone’s safety.'],
   [/\b(house|flat|room|plot|h)\s*(no\.?|number|#)\s*\d+/, 'Private addresses can’t be shared. Outings happen only at approved public venues.'],
@@ -102,6 +106,6 @@ export function checkMessage(text: string): FilterResult {
     return { action: 'block', reason: 'That message breaks the platonic rules. Requests for anything other than a public outing end accounts.' };
   }
   const risky = RISKY.find(w => hasWord(t, w));
-  if (risky) return { action: 'flag', reason: `Sent, and shared with our trust team because it mentions “${risky}”. Outings stay at approved public venues.` };
+  if (risky) return { action: 'flag', reason: `Sent, and marked for our trust team because it mentions “${risky}”. Outings stay at approved public venues.` };
   return { action: 'send' };
 }

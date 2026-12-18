@@ -7,24 +7,39 @@ const c = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: fals
 await c.connect();
 const U1 = '11111111-1111-4111-8111-111111111111', U2 = '22222222-2222-4222-8222-222222222222';
 const as = async (uid, sql, args = []) => {
-  await c.query('savepoint s');
   try {
-    await c.query(`set local role authenticated; select set_config('request.jwt.claims', '{"sub":"${uid}","role":"authenticated"}', true)`);
-    const r = await c.query(sql, args); await c.query('reset role'); await c.query('release savepoint s'); return r.rows;
-  } catch (e) { await c.query('rollback to savepoint s'); await c.query('reset role'); return { error: e.message }; }
+    await c.query(`savepoint s; set local role authenticated; select set_config('request.jwt.claims', '{"sub":"${uid}","role":"authenticated"}', true)`);
+    const r = await c.query(sql, args); await c.query('reset role; release savepoint s'); return r.rows;
+  } catch (e) { await c.query('rollback to savepoint s; reset role'); return { error: e.message }; }
 };
+// The exact column lists the app asks for, so a missing grant fails here first.
+const COMPANION_COLS = readFileSync('lib/directory.ts', 'utf8').match(/COMPANION_COLS = '([^']+)'/)[1];
+const CUSTOMER_COLS = readFileSync('lib/live.ts', 'utf8').match(/CUSTOMER_COLS = '([^']+)'/)[1];
 const ok = (name, pass, got) => console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${pass ? '' : '  got: ' + JSON.stringify(got)}`);
 try {
-  await c.query('begin');
+  await c.query(`begin; set local lock_timeout = '5s'`);
+  // The newest migrations run here too (they are safe to repeat), so they are tested before anyone applies them.
+  for (const f of ['0012_companion_flow', '0013_private_columns']) await c.query(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   await c.query(`insert into auth.users (id, email, aud, role) values ($1, 't1@test.invalid', 'authenticated', 'authenticated'), ($2, 't2@test.invalid', 'authenticated', 'authenticated')`, [U1, U2]);
-  await c.query(`insert into customers (id, user_id, name) values ('u-test1', $1, 'Test Customer')`, [U1]);
-  await c.query(`insert into companions (id, user_id, name, city, live) values ('c-test2', $1, 'Test Companion', 'jaipur', true)`, [U2]);
+  await c.query(`insert into customers (id, user_id, name, dob, city) values ('u-test1', $1, 'Test Customer', '1998-04-02', 'jaipur')`, [U1]);
+  await c.query(`insert into companions (id, user_id, name, city, live, dob, activities) values ('c-test2', $1, 'Test Companion', 'jaipur', true, '1999-01-15', '{"walk": 400}')`, [U2]);
   const v = (await c.query(`select id from venues where city = 'jaipur' limit 1`)).rows[0].id;
 
-  let r = await as(U1, `insert into bookings (id, customer_id, companion_id, activity, venue_id, start_at, hours, rate) values ('b-test', 'u-test1', 'c-test2', 'walk', $1, now() + interval '1 day', 2, 400)`, [v]);
+  const TOMORROW = `((current_date + 1)::timestamp + interval '10 hours') at time zone 'Asia/Kolkata'`; // 10am in India
+  const ask = (id, cols) => as(U1, `insert into bookings (id, customer_id, companion_id, activity, venue_id, start_at, hours, rate) values ('${id}', 'u-test1', 'c-test2', 'walk', $1, ${cols})`, [v]);
+
+  let r = await as(U1, `insert into bookings (id, customer_id, companion_id, activity, venue_id, start_at, hours, rate) values ('b-test', 'u-test1', 'c-test2', 'walk', $1, ${TOMORROW}, 2, 400)`, [v]);
   ok('customer can request a booking', !r.error, r);
   r = await as(U1, `insert into bookings (id, customer_id, companion_id, activity, venue_id, start_at, hours, rate, status) values ('b-bad', 'u-test1', 'c-test2', 'walk', $1, now(), 1, 400, 'accepted')`, [v]);
   ok('customer cannot create an already-accepted booking', !!r.error, r);
+  r = await ask('b-cheap', `${TOMORROW}, 2, 1`);
+  ok('customer cannot set their own price', /price/.test(r.error), r);
+  r = await ask('b-night', `${TOMORROW} + interval '11 hours', 2, 400`);
+  ok('outings cannot run past 10pm', /10pm/.test(r.error), r);
+  r = await as(U1, `update bookings set status = 'accepted' where id = 'b-test'`);
+  ok('customer cannot accept their own request', !!r.error, r);
+  r = await as(U1, `insert into messages (booking_id, sender, body) values ('b-test', 'customer', 'too early')`);
+  ok('no chat before the companion accepts', !!r.error, r);
   r = await as(U1, `select body from messages where booking_id = 'b-test'`);
   ok('database wrote the "Request sent" notice', r.length === 1 && /Request sent/.test(r[0].body), r);
   r = await as(U1, `insert into messages (booking_id, sender, body) values ('b-test', 'system', 'fake notice')`);
@@ -47,6 +62,45 @@ try {
   ok('companion starts the outing with the right code', r[0]?.ok === true, r);
   r = await as(U2, `insert into messages (booking_id, sender, body) values ('b-test', 'customer', 'pretending')`);
   ok('companion cannot send as the customer', !!r.error, r);
+  r = await as(U2, `insert into messages (booking_id, sender, body) values ('b-test', 'companion', 'On my way')`);
+  ok('companion can chat during the outing', !r.error, r);
+  r = await as(U1, `update bookings set rated_by_customer = 5 where id = 'b-test'`);
+  ok('no rating before the outing ends', !!r.error, r);
+  await as(U2, `update bookings set status = 'completed' where id = 'b-test'`);
+  r = await as(U2, `update bookings set rated_by_customer = 5 where id = 'b-test'`);
+  ok('companion cannot rate themselves', !!r.error, r);
+  await as(U1, `update bookings set rated_by_customer = 4 where id = 'b-test'`);
+  r = (await c.query(`select outings, rating::float, age_range from companions where id = 'c-test2'`)).rows[0];
+  ok('rating, outings and age range come from real data', r.outings === 1 && r.rating === 4 && /^\d\d to \d\d$/.test(r.age_range), r);
+  r = await as(U1, `select name, dob from companions where id = 'c-test2'`);
+  ok('a companion’s full name and date of birth are private', !!r.error, r);
+  r = await as(U2, `select dob from customers where id = 'u-test1'`);
+  ok('a customer’s date of birth is private', !!r.error, r);
+  r = await as(U1, `select ${COMPANION_COLS} from companions where id = 'c-test2'`);
+  ok('the columns the app reads for companions are allowed', r[0]?.first_name === 'Test', r);
+  r = await as(U1, `select ${CUSTOMER_COLS} from customers where user_id = $1`, [U1]);
+  ok('the columns the app reads for customers are allowed', r[0]?.first_name === 'Test', r);
+  r = await as(U2, `insert into emergency_contacts (name, phone) values ('Asha', '+919800000000') returning name`);
+  ok('companion saves an emergency contact', r[0]?.name === 'Asha', r);
+  r = await as(U1, `select count(*)::int as n from emergency_contacts`);
+  ok('nobody else can read it', r[0]?.n === 0, r);
+  r = await as(U2, `insert into blocks (booking_id) values ('b-test')`);
+  ok('companion can block a customer', !r.error, r);
+  r = await ask('b-again', `${TOMORROW}, 1, 400`);
+  ok('a blocked customer cannot book again', /can’t book/.test(r.error), r);
+  r = await as(U1, `insert into messages (booking_id, sender, body) values ('b-test', 'customer', 'hello?')`);
+  ok('a blocked customer cannot message', !!r.error, r);
+  await as(U2, `delete from blocks where booking_id = 'b-test'`);
+  r = await ask('b-again', `${TOMORROW}, 1, 400`);
+  ok('unblocking lets them book again', !r.error, r);
+  r = await as(U1, `select apply_as_companion() as id`);
+  ok('a customer can apply to be a companion with the same login', /^c-/.test(r[0]?.id ?? ''), r);
+  r = (await c.query(`select live, city from companions where user_id = $1`, [U1])).rows[0];
+  ok('the new companion profile starts hidden', r?.live === false && r.city === 'jaipur', r);
+  r = await as(U1, `update companions set languages = '{Hindi}', activities = '{"cafe": 300}', bio = 'Hi', bio_pending = true, availability = '[]', min_outings = 0, online = true, venue_ids = null where user_id = $1 returning id`, [U1]);
+  ok('a companion can save every field in the editor', r.length === 1, r);
+  r = await as(U2, `select add_customer_profile() as id`);
+  ok('a companion can start booking with the same login', /^u-/.test(r[0]?.id ?? ''), r);
   r = await as(U2, `select count(*)::int as n from customers where id = 'u-test1'`);
   ok('companion sees the customer who booked them', r[0]?.n === 1, r);
   r = await as(U2, `update companions set live = true where id = 'c-test2'`);

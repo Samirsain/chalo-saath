@@ -1,6 +1,6 @@
 // Run: node lib/rules.check.ts   (Node 24 strips types natively)
 import assert from 'node:assert/strict';
-import { checkMessage, refundPercent, slotProblem, price, atIST, callAllowed } from './rules.ts';
+import { checkMessage, refundPercent, slotProblem, price, atIST, lapsed, indianMobile } from './rules.ts';
 
 const blocked = (s: string) => checkMessage(s).action === 'block';
 const flagged = (s: string) => checkMessage(s).action === 'flag';
@@ -45,9 +45,16 @@ assert.equal(slotProblem(atIST(1, 10, 0, now), 8, true, [8, 22], now), null);
 assert.match(slotProblem(atIST(1, 16, 0, now), 2, false, [8, 17], now)!, /venue/);
 assert.match(slotProblem(atIST(-1, 10, 0, now), 1, false, [8, 22], now)!, /future/);
 
-// calls 7am..10pm IST
-assert(callAllowed(atIST(0, 7)));
-assert(!callAllowed(atIST(0, 22, 30)));
+// a request lapses after 6 hours, or when the outing would have started
+const asked = { status: 'requested', createdAt: now, startAt: now + 30 * 36e5 };
+assert(!lapsed(asked, now + 5.9 * 36e5));
+assert(lapsed(asked, now + 6 * 36e5));
+assert(lapsed({ ...asked, startAt: now + 36e5 }, now + 36e5));
+assert(!lapsed({ ...asked, status: 'accepted' }, now + 99 * 36e5));
+
+// emergency contact numbers
+for (const n of ['9812345678', '98123 45678', '+91 98123-45678', '09812345678', '919812345678']) assert.equal(indianMobile(n), '+919812345678');
+for (const n of ['12345', '5812345678', '98123456789', 'abc', '']) assert.equal(indianMobile(n), null);
 
 // money: no platform fee for now, so the customer pays exactly what the companion receives
 assert.deepEqual(price(450, 2), { subtotal: 900, fee: 0, gst: 0, total: 900, net: 900 });

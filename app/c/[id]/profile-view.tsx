@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
-import { PostGrid, ProfilePicture } from '@/components/profile';
+import { PostGrid, ProfileHead, ProfilePicture } from '@/components/profile';
+import { TabPanel, Tabs } from '@/components/tabs';
 import { Badge, RuleNote, VerifiedBadges } from '@/components/ui';
 import { ACTIVITIES, CITIES, type ActivityKey, type Companion } from '@/lib/data';
 import { inr } from '@/lib/format';
@@ -12,48 +13,37 @@ import { useDemo, useNow } from '@/lib/store';
 import { AskQuestion } from './parts';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const TABS = ['Posts', 'About', 'Reviews'] as const;
+const TABS = ['About', 'Posts', 'Reviews'] as const;
 
-/** A companion's profile, app style: photo and figures, then their posts, details and reviews. Photos blur for guests. */
+/** A companion's profile, app style: photo, figures and bio, then prices and hours, posts and reviews. Photos blur for guests. */
 export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
-  const { signedIn } = useDemo();
+  const { signedIn, me } = useDemo();
+  const mine = me.companion === c.id;
   const now = useNow();
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Posts');
+  const [tab, setTab] = useState<(typeof TABS)[number]>('About');
   const acts = Object.entries(c.activities) as [ActivityKey, number][];
   // Approved posts from the database; the local design review shows the sample photos instead.
   const all = c.posts ?? photos.map((p, i) => ({ url: p.src, caption: null, at: now - i * 864e5 }));
 
   return (
-    <div className="pt-6">
-      <header className="px-(--gutter)">
-        <div className="flex items-center gap-5">
-          <ProfilePicture name={c.name} tint={c.tint} src={c.photo ?? all[0]?.url} blurred={!signedIn} />
-          <dl className="grid flex-1 grid-cols-3 text-center">
-            {[['Rating', c.rating.toFixed(1)], ['Outings', String(c.outings)], ['Replies in', `${c.responseMins} min`]].map(([k, v]) => (
-              <div key={k} className="flex flex-col-reverse">
-                <dt className="text-xs text-muted">{k}</dt>
-                <dd className="font-display text-xl font-bold text-ink tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <h1 className="mt-4 text-section">{c.name}</h1>
-        <p className="mt-1 text-sm text-ink-2">Age {c.ageRange}, {CITIES[c.city].name}<br />{c.languages.join(', ')}</p>
-        <div className="mt-3"><VerifiedBadges police={c.police} /></div>
-      </header>
-
-      <div role="tablist" aria-label={`${c.name}’s profile`} className="mt-5 grid grid-cols-3 border-b border-rule">
-        {TABS.map(t => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px min-h-12 border-b-2 text-sm font-semibold transition-colors duration-(--dur-micro) ${tab === t ? 'border-teal text-teal-700' : 'border-transparent text-muted hover:text-ink'}`}>
-            {t}{t === 'Posts' && all.length > 0 ? ` ${all.length}` : ''}
-          </button>
-        ))}
+    <div className="pt-2">
+      <div className="px-(--gutter)">
+        <Link href={mine ? '/partner/profile' : '/explore'} transitionTypes={['nav-back']} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal"><Icon name="arrow" className="size-4 rotate-180" />{mine ? 'Your profile' : 'Explore'}</Link>
       </div>
+      {mine && <p className="mx-(--gutter) mb-4 rounded-lg bg-teal-50 px-3 py-2.5 text-sm text-ink">This is how customers see you.</p>}
+      <ProfileHead name={c.name} face={<ProfilePicture name={c.name} tint={c.tint} src={c.photo ?? all[0]?.url} blurred={!signedIn} face={c.id} />}
+        figures={[['Rating', c.rating ? c.rating.toFixed(1) : 'New'], ['Outings', String(c.outings)], ['From', `${inr(Math.min(...acts.map(([, r]) => r)))}/hr`]]}>
+        <p className="mt-1 text-sm text-muted">{[c.ageRange && `Age ${c.ageRange}`, CITIES[c.city].name, c.languages.join(', ')].filter(Boolean).join(', ')}</p>
+        {c.bio && <p className="mt-2 text-pretty text-ink-2">{c.bio}</p>}
+        <div className="mt-3"><VerifiedBadges police={c.police} /></div>
+      </ProfileHead>
 
+      <div className="mt-5"><Tabs tabs={TABS} value={tab} onChange={setTab} label={`${c.name}’s profile`} count={{ Posts: all.length, Reviews: c.reviews.length }} /></div>
+
+      <TabPanel key={tab} tab={tab}>
       {tab === 'Posts' && (
-        <section role="tabpanel" aria-label="Posts" className="relative pt-0.5">
-          <PostGrid posts={all} name={c.name} blurred={!signedIn} empty={<p className="px-(--gutter) py-10 text-center text-sm text-muted">No posts yet. New photos show here after a person checks them.</p>} />
+        <section className="relative pt-0.5">
+          <PostGrid posts={all} name={c.name} blurred={!signedIn} empty={<p className="px-(--gutter) py-10 text-center text-sm text-muted">{c.name} hasn’t shared any photos yet.</p>} />
           {!signedIn && all.length > 0 && (
             <div className="absolute inset-0 grid place-items-center bg-ink/20 p-4">
               <Link href={`/signin?next=/c/${c.id}`} className="btn-ghost">Sign in to see photos</Link>
@@ -63,8 +53,7 @@ export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
       )}
 
       {tab === 'About' && (
-        <div role="tabpanel" aria-label="About" className="divide-y divide-rule px-(--gutter)">
-          <p className="py-5 text-ink-2">{c.bio}</p>
+        <div className="divide-y divide-rule px-(--gutter)">
           <section className="py-5" aria-labelledby="prices">
             <h2 id="prices" className="text-title">Activities and prices</h2>
             <ul className="mt-2 divide-y divide-rule">
@@ -93,15 +82,14 @@ export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
                 );
               })}
             </ul>
-            <p className="mt-3 text-sm text-muted">Cancellation rate {c.cancelRate}%</p>
+            {c.cancelRate > 0 && <p className="mt-3 text-sm text-muted">Cancels {c.cancelRate}% of accepted outings</p>}
           </section>
         </div>
       )}
 
       {tab === 'Reviews' && (
-        <section role="tabpanel" aria-label="Reviews" className="px-(--gutter)">
-          <p className="pt-4 text-xs text-muted">Sample reviews, shown until real outings are rated.</p>
-          {c.reviews.length === 0 ? <p className="py-6 text-ink-2">No reviews yet. {c.name} is new to Chalo Saath.</p> : (
+        <section className="px-(--gutter)">
+          {c.reviews.length === 0 ? <p className="py-6 text-ink-2">No reviews yet.</p> : (
             <ul className="divide-y divide-rule">
               {c.reviews.map(r => (
                 <li key={r.by + r.when} className="py-4">
@@ -117,9 +105,10 @@ export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
           )}
         </section>
       )}
+      </TabPanel>
 
       <div className="space-y-4 border-t border-rule px-(--gutter) pt-5">
-        <AskQuestion id={c.id} name={c.name} />
+        {!mine && <AskQuestion id={c.id} name={c.name} />}
         <RuleNote />
       </div>
     </div>

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Badge, Empty } from '@/components/ui';
+import { Empty, PageHead } from '@/components/ui';
 import { ACTIVITIES, customer, type Booking } from '@/lib/data';
 import { inr, when } from '@/lib/format';
 import { price } from '@/lib/rules';
@@ -18,35 +18,32 @@ export default function Earnings() {
   const upcoming = mine.filter(b => ['accepted', 'checked_in'].includes(b.status)).sort((a, b) => a.startAt - b.startAt);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl">Earnings</h1>
-        <p className="mt-1 text-sm text-muted">Customers pay you in person at the meetup, by UPI QR or cash, after the start code. Only the price shown in the app, never in advance. No fees for now.</p>
-      </div>
+    <div className="wrap space-y-8 pt-5 pb-8">
+      <PageHead title="Earnings">Customers pay you at the meetup, by UPI QR or cash, after the start code. You keep the full amount for now.</PageHead>
 
-      <dl className="card grid grid-cols-2 divide-x divide-rule">
+      <dl className="grid grid-cols-2 border-y border-rule">
         {([['From outings done', sum(done)], ['Due at upcoming meetups', sum(upcoming)]] as const).map(([k, v]) => (
-          <div key={k} className="p-4">
+          <div key={k} className="py-4">
             <dt className="text-sm text-muted">{k}</dt>
-            <dd className="mt-1 font-display text-xl font-bold text-ink tabular-nums">{inr(v)}</dd>
+            <dd className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">{inr(v)}</dd>
           </div>
         ))}
       </dl>
 
       <section>
-        <h2 className="mb-3 text-xl">Upcoming</h2>
+        <h2 className="mb-2">To collect</h2>
         {upcoming.length === 0 ? <Empty icon="clock" title="No upcoming outings">Accepted outings show here with the amount to collect.</Empty> : (
-          <ul className="card divide-y divide-rule">
-            {upcoming.map(b => <Row key={b.id} b={b}><Badge tone="teal" icon="clock">Collect at the meetup</Badge></Row>)}
+          <ul className="divide-y divide-rule">
+            {upcoming.map(b => <Row key={b.id} b={b} />)}
           </ul>
         )}
       </section>
 
       <section>
-        <h2 className="mb-3 text-xl">Done</h2>
+        <h2 className="mb-2">Done</h2>
         {done.length === 0 ? <Empty icon="wallet" title="No outings yet" /> : (
-          <ul className="card divide-y divide-rule">
-            {done.map(b => <Row key={b.id} b={b}><Badge icon="check">Paid at the meetup</Badge></Row>)}
+          <ul className="divide-y divide-rule">
+            {done.map(b => <Row key={b.id} b={b} />)}
           </ul>
         )}
       </section>
@@ -56,15 +53,16 @@ export default function Earnings() {
   );
 }
 
-function Row({ b, children }: { b: Booking; children: React.ReactNode }) {
+function Row({ b }: { b: Booking }) {
   return (
-    <li className="flex items-start gap-4 p-4">
-      <Link href={`/outings/${b.id}?as=companion`} className="min-w-0 flex-1 hover:text-teal">
+    <li>
+      <Link href={`/outings/${b.id}?as=companion`} transitionTypes={['nav-forward']} className="-mx-(--gutter) flex items-center gap-4 px-(--gutter) py-3.5 hover:bg-paper-2 active:bg-paper-2">
+        <span className="min-w-0 flex-1">
         <span className="block font-semibold text-ink">{ACTIVITIES[b.activity].short} with {customer(b.customerId).name}</span>
         <span className="block text-sm text-muted">{when(b.startAt)}, {b.hours} h × {inr(b.rate)}</span>
-        <span className="mt-2 block">{children}</span>
+        </span>
+        <span className="font-semibold text-ink tabular-nums">{inr(amount(b))}</span>
       </Link>
-      <span className="font-display text-lg font-semibold text-ink tabular-nums">{inr(amount(b))}</span>
     </li>
   );
 }

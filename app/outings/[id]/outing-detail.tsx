@@ -3,20 +3,19 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
-import { CallButton, Chat, ReportForm, SosButton } from '@/components/outing';
-import { Avatar, Badge, Empty, RuleNote, StatusChip } from '@/components/ui';
+import { Chat, ReportForm, ShareLocation, SosButton } from '@/components/outing';
+import { Avatar, Empty, RuleNote, StatusChip } from '@/components/ui';
 import { ACTIVITIES, companion, customer, venue, type Booking, type Status } from '@/lib/data';
 import { hoursLabel, inr, span, when } from '@/lib/format';
-import { ACCEPT_WINDOW_H, checkMessage, price, refundPercent } from '@/lib/rules';
+import { ACCEPT_WINDOW_H, lapsed, price, refundPercent } from '@/lib/rules';
 import { startOuting } from '@/lib/live';
 import { uid, update, useDemo, useNow } from '@/lib/store';
 
 type Side = 'customer' | 'companion';
 const STEPS: [Status, string][] = [['requested', 'Requested'], ['accepted', 'Accepted'], ['checked_in', 'Checked in'], ['completed', 'Completed']];
-const TAGS = ['Punctual', 'Good conversation', 'Respectful', 'Knows the city', 'Helpful'];
 
 function setStatus(id: string, status: Status, extra: Partial<Booking> = {}, note?: string) {
-  update(s => ({
+  return update(s => ({
     bookings: s.bookings.map(b => (b.id === id ? { ...b, status, ...extra } : b)),
     messages: note ? [...s.messages, { id: uid('m'), bookingId: id, from: 'system', body: note, at: Date.now() }] : s.messages,
   }));
@@ -29,9 +28,9 @@ export function OutingDetail({ id, side: asked }: { id: string; side: Side }) {
   // Signed in, your side comes from your account, never from the link.
   const side: Side = isLive && b ? (b.companionId === me.companion ? 'companion' : 'customer') : asked;
   const [reporting, setReporting] = useState(false);
-  if (!b) return <div className="wrap py-16"><Empty icon="calendar" title="Outing not found">It may belong to another account. <Link className="link" href="/outings">See your outings</Link></Empty></div>;
+  if (!b) return <div className="wrap py-16"><Empty icon="calendar" title="Outing not found">It may belong to another account. <Link className="link" href={me.customer ? '/outings' : '/partner'}>See your outings</Link></Empty></div>;
 
-  const c = companion(b.companionId)!;
+  const c = companion(b.companionId) ?? { name: 'Companion', tint: 'var(--color-teal)', photo: undefined };
   const cu = customer(b.customerId);
   const v = venue(b.venueId);
   const other = side === 'customer' ? c.name : cu.name;
@@ -39,17 +38,18 @@ export function OutingDetail({ id, side: asked }: { id: string; side: Side }) {
   const endAt = b.startAt + b.hours * 36e5;
   const live = b.status === 'accepted' || b.status === 'checked_in';
   const chatOpen = live || (b.status === 'completed' && now < endAt + 24 * 36e5);
-  const stepIdx = STEPS.findIndex(([s]) => s === b.status);
+  const expired = lapsed(b, now);
+  const stepIdx = expired ? -1 : STEPS.findIndex(([s]) => s === b.status || (b.status === 'paid_out' && s === 'completed'));
 
   return (
     <div className={`pt-3 ${b.status === 'checked_in' ? 'pb-28' : 'pb-6'}`}>
       {/* Who, when and where, then where the outing stands */}
       <header className="px-(--gutter)">
-        <Link href={side === 'customer' ? '/outings' : '/partner'} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal">
+        <Link href={side === 'customer' ? '/outings' : '/partner'} transitionTypes={['nav-back']} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal">
           <Icon name="arrow" className="size-4 rotate-180" />{side === 'customer' ? 'My outings' : 'Dashboard'}
         </Link>
         <div className="mt-2 flex items-start gap-3">
-          <Avatar name={other} tint={side === 'customer' ? c.tint : 'var(--color-deep)'} size="size-12" />
+          <Avatar name={other} tint={side === 'customer' ? c.tint : 'var(--color-deep)'} src={side === 'customer' ? c.photo : cu.photo} size="size-14" face={side === 'customer' ? b.companionId : undefined} />
           <div className="min-w-0 flex-1">
             <h1 className="text-section leading-tight">{ACTIVITIES[b.activity].label} with {other}</h1>
             <p className="mt-1 text-sm text-muted">{span(b.startAt, b.hours)}<br />{v.name.includes(v.area) ? v.name : `${v.name}, ${v.area}`}</p>
@@ -59,19 +59,18 @@ export function OutingDetail({ id, side: asked }: { id: string; side: Side }) {
           <ol className="mt-4 grid grid-cols-4 gap-1.5 text-xs" aria-label="Progress">
             {STEPS.map(([s, label], i) => (
               <li key={s} aria-current={i === stepIdx ? 'step' : undefined} className={i <= stepIdx ? 'font-semibold text-teal-700' : 'text-muted'}>
-                <span className={`mb-1.5 block h-1 rounded-full ${i <= stepIdx ? 'bg-teal' : 'bg-rule'}`} />{label}
+                <span className="mb-1.5 block h-1 overflow-hidden rounded-full bg-rule"><span className={`block h-full origin-left bg-teal transition-transform duration-(--dur-long) ease-out ${i <= stepIdx ? '' : 'scale-x-0'}`} /></span>{label}
               </li>
             ))}
           </ol>
-        ) : <p className="mt-3"><StatusChip status={b.status} /></p>}
+        ) : <p className="mt-3"><StatusChip status={b.status} lapsed={expired} /></p>}
       </header>
 
       {reporting && <div className="px-(--gutter) pt-5"><ReportForm bookingId={b.id} by={side === 'customer' ? b.customerId : b.companionId} against={side === 'customer' ? b.companionId : b.customerId} onDone={() => setReporting(false)} /></div>}
 
-      <StatePanel b={b} side={side} other={other} endAt={endAt} net={p.net} />
+      <StatePanel key={b.status} expired={expired} b={b} side={side} other={other} endAt={endAt} net={p.net} />
 
-      <Chat bookingId={b.id} me={side} otherName={other} open={chatOpen} onReport={() => setReporting(true)} docked={b.status !== 'checked_in'}
-        call={live ? <CallButton bookingId={b.id} otherName={other} onReport={() => setReporting(true)} /> : null} />
+      <Chat bookingId={b.id} me={side} otherName={other} open={chatOpen} onReport={() => setReporting(true)} docked={b.status !== 'checked_in'} />
 
       <section className="border-t border-rule px-(--gutter) py-5" aria-labelledby="details">
         <h2 id="details" className="text-title">Details</h2>
@@ -90,16 +89,23 @@ export function OutingDetail({ id, side: asked }: { id: string; side: Side }) {
   );
 }
 
-function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; other: string; endAt: number; net: number }) {
+function StatePanel({ b, side, other, endAt, net, expired }: { expired: boolean; b: Booking; side: Side; other: string; endAt: number; net: number }) {
   const now = useNow();
-  const [here, setHere] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [codeErr, setCodeErr] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [halfDone, setHalfDone] = useState(false);
   const { live: isLive } = useDemo();
-  const [sharing, setSharing] = useState(false);
+  const move = async (...a: Parameters<typeof setStatus>) => { setBusy(true); await setStatus(...a); setBusy(false); };
   const refund = refundPercent(b.startAt, now, side);
+
+  if (expired) return (
+    <Panel icon="clock" title={side === 'customer' ? `${other} didn’t answer in time` : 'This request has expired'}>
+      <p>{side === 'customer' ? 'Requests close after 6 hours. Nothing was paid. Try another time, or another companion.' : 'It closed after 6 hours. It doesn’t count against you.'}</p>
+      {side === 'customer' && <div className="flex flex-wrap gap-2"><Link href={`/book/${b.companionId}`} className="btn-primary">Ask again</Link><Link href="/explore" className="btn-ghost">Find another companion</Link></div>}
+    </Panel>
+  );
 
   switch (b.status) {
     case 'requested':
@@ -109,13 +115,11 @@ function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; ot
           <div className="flex flex-wrap gap-2">
             {side === 'companion' ? (
               <>
-                <button className="btn-primary" onClick={() => setStatus(b.id, 'accepted', {}, 'Accepted. Chat and calls are open until 24 hours after the outing.')}>Accept, earn {inr(net)}</button>
-                <button className="btn-ghost" onClick={() => setStatus(b.id, 'declined', { refund: 100 }, 'Declined.')}>Decline</button>
+                <button className="btn-primary" disabled={busy} onClick={() => move(b.id, 'accepted', {}, 'Accepted. Chat is open until 24 hours after the outing.')}>Accept, earn {inr(net)}</button>
+                <button className="btn-ghost" disabled={busy} onClick={() => move(b.id, 'declined', { refund: 100 }, 'Declined.')}>Decline</button>
               </>
             ) : (
-              <>
-                <button className="btn-ghost" onClick={() => setStatus(b.id, 'cancelled_customer', { refund: 100 }, 'Request cancelled.')}>Cancel request</button>
-              </>
+              <button className="btn-ghost" disabled={busy} onClick={() => move(b.id, 'cancelled_customer', { refund: 100 }, 'Request cancelled.')}>Cancel request</button>
             )}
           </div>
         </Panel>
@@ -123,43 +127,41 @@ function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; ot
 
     case 'accepted':
       return (
-        <Panel icon="pin" title="Meeting at the venue">
+        <Panel icon="pin" title={`Meet at ${venue(b.venueId).name}`}>
           {side === 'customer' ? (
             <div className="flex flex-wrap items-center gap-4 rounded-xl bg-teal-50 p-4">
               <div>
                 <p className="text-sm text-ink">Your start code</p>
-                <p className="font-display text-4xl font-bold tracking-[0.3em] text-teal tabular-nums">{b.startCode}</p>
+                <p className="font-display text-4xl font-bold tracking-[0.2em] text-teal-700 tabular-nums">{b.startCode || '····'}</p>
               </div>
               <p className="flex-1 text-sm text-muted">Show this when you meet. {other} enters it to start the outing. Never share it in chat.</p>
             </div>
           ) : (
-            <form className="flex flex-wrap items-end gap-3 rounded-xl bg-teal-50 p-4" onSubmit={e => {
+            <form className="flex flex-wrap items-end gap-3 rounded-xl bg-teal-50 p-4" onSubmit={async e => {
               e.preventDefault();
-              const wrong = () => setCodeErr('That code doesn’t match. Ask to see it on their screen.');
-              if (isLive) return void startOuting(b.id, code).then(ok => (ok ? setStatus(b.id, 'checked_in') : wrong()));
-              if (code !== b.startCode) return wrong();
-              setStatus(b.id, 'checked_in', {}, 'Start code confirmed. The outing has started.');
+              setBusy(true);
+              const ok = isLive ? await startOuting(b.id, code) : code === b.startCode;
+              setBusy(false);
+              if (ok) return void setStatus(b.id, 'checked_in', {}, 'Start code confirmed. The outing has started.');
+              setCodeErr(ok === null ? 'We couldn’t check the code. Check your connection and try again.' : 'That code doesn’t match. Ask to see it on their screen.');
             }}>
               <label className="block"><span className="label">Enter {other}’s 4-digit start code</span>
-                <input inputMode="numeric" pattern="\d{4}" maxLength={4} className="field w-40 text-center font-display text-2xl tracking-[0.3em]" value={code} onChange={e => { setCode(e.target.value.replace(/\D/g, '')); setCodeErr(''); }} />
+                <input inputMode="numeric" autoComplete="off" pattern="\d{4}" maxLength={4} aria-invalid={!!codeErr} aria-describedby={codeErr ? 'code-err' : undefined} className="field min-h-12 w-40 text-center font-display text-2xl tracking-[0.3em]" value={code} onChange={e => { setCode(e.target.value.replace(/\D/g, '')); setCodeErr(''); }} />
               </label>
-              <button className="btn-primary" disabled={code.length !== 4}>Start outing</button>
-              {codeErr && <p role="alert" className="w-full text-sm text-error">{codeErr}</p>}
+              <button className="btn-primary min-h-12" disabled={busy || code.length !== 4}>{busy ? 'Checking…' : 'Start outing'}</button>
+              {codeErr && <p id="code-err" role="alert" className="enter w-full text-sm text-error">{codeErr}</p>}
             </form>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <button className="btn-ghost" disabled={here} onClick={() => setHere(true)}><Icon name="pin" className="size-4" />{here ? 'Checked in at the venue' : 'I’m at the venue'}</button>
-            {here && <Badge icon="check">Location matches {venue(b.venueId).name}</Badge>}
-          </div>
+          <ShareLocation venueName={venue(b.venueId).name} />
           <div className="border-t border-rule pt-4">
             {!confirmCancel ? (
-              <button className="text-sm font-semibold text-muted underline underline-offset-4" onClick={() => setConfirmCancel(true)}>Cancel this outing</button>
+              <button className="min-h-11 text-sm font-semibold text-muted underline underline-offset-4" onClick={() => setConfirmCancel(true)}>Cancel this outing</button>
             ) : (
-              <div className="rounded-xl bg-paper-2 p-4 text-sm">
+              <div className="enter rounded-xl bg-paper-2 p-4 text-sm">
                 <p className="font-semibold text-ink">{side === 'customer' ? 'Cancel this outing? Nothing has been paid.' : 'Cancel? It counts against your reliability score.'}</p>
                 <div className="mt-3 flex gap-2">
-                  <button className="btn-sos min-h-10" onClick={() => setStatus(b.id, side === 'customer' ? 'cancelled_customer' : 'cancelled_companion', { refund }, `Cancelled by the ${side}.`)}>Yes, cancel</button>
-                  <button className="btn-ghost min-h-10" onClick={() => setConfirmCancel(false)}>Keep it</button>
+                  <button className="btn-sos" disabled={busy} onClick={() => move(b.id, side === 'customer' ? 'cancelled_customer' : 'cancelled_companion', { refund }, `Cancelled by the ${side}.`)}>Yes, cancel</button>
+                  <button className="btn-ghost" onClick={() => setConfirmCancel(false)}>Keep it</button>
                 </div>
               </div>
             )}
@@ -170,22 +172,19 @@ function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; ot
     case 'checked_in':
       return (
         <Panel icon="shield" title={`Outing in progress until ${when(endAt).split(', ')[1]}`}>
-          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-teal-50 p-4">
-            <span><span className="block font-semibold text-ink">Share live location</span><span className="text-sm text-muted">With your emergency contact and our safety team, until the outing ends.</span></span>
-            <input type="checkbox" className="size-5 accent-teal" checked={sharing} onChange={e => setSharing(e.target.checked)} />
-          </label>
           {now >= b.startAt + (endAt - b.startAt) / 2 && !halfDone ? (
-            <div className="rounded-xl border-2 border-marigold bg-marigold-50 p-4" role="alert">
+            <div className="enter rounded-xl bg-marigold-50 p-4" role="alert">
               <p className="font-semibold text-ink">All good?</p>
-              <p className="text-sm text-muted">A quiet check at the half-way point. No reply in 10 minutes and our safety team will call you.</p>
+              <p className="text-sm text-muted">A quiet check at the half-way point. Only you see this.</p>
               <div className="mt-3 flex gap-2">
-                <button className="btn-primary min-h-10" onClick={() => setHalfDone(true)}>Yes, all good</button>
-                <button className="btn-ghost min-h-10" onClick={() => { setHalfDone(true); document.querySelector<HTMLButtonElement>('.btn-sos')?.click(); }}>Not really</button>
+                <button className="btn-primary" onClick={() => setHalfDone(true)}>Yes, all good</button>
+                <button className="btn-ghost" onClick={() => { setHalfDone(true); document.getElementById('sos')?.click(); }}>Not really</button>
               </div>
             </div>
           ) : null}
-          <p className="text-sm text-muted">The SOS button stays at the bottom of the screen for the whole outing. To extend, send a new request inside the app; the outing ends on time otherwise.</p>
-          <button className="btn-ghost" onClick={() => setStatus(b.id, 'completed', {}, 'The outing ended. Chat stays open for 24 hours.')}>{now >= endAt ? 'Finish outing' : 'End the outing now'}</button>
+          <p className="text-sm text-muted">SOS stays at the bottom of the screen for the whole outing.{side === 'companion' ? ` ${other} pays you ${inr(net)} now, by UPI QR or cash.` : ` Pay ${other} ${inr(net)} now, by UPI QR or cash.`}</p>
+          <ShareLocation venueName={venue(b.venueId).name} />
+          <button className="btn-ghost w-full" disabled={busy} onClick={() => move(b.id, 'completed', {}, 'The outing ended. Chat stays open for 24 hours.')}>{now >= endAt ? 'Finish outing' : 'End the outing now'}</button>
         </Panel>
       );
 
@@ -214,52 +213,42 @@ function StatePanel({ b, side, other, endAt, net }: { b: Booking; side: Side; ot
 
 function RatePanel({ b, side, other }: { b: Booking; side: Side; other: string }) {
   const rated = side === 'customer' ? b.ratedByCustomer : b.ratedByCompanion;
-  const [stars, setStars] = useState(5);
-  const [tags, setTags] = useState<string[]>([]);
+  const [stars, setStars] = useState(0);
   const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
   const [unsafe, setUnsafe] = useState(false);
   const [err, setErr] = useState('');
-  if (rated) return <Panel icon="star" title="Thanks for rating"><RateArt /><p>You gave {rated} stars. {side === 'customer' ? 'Ratings help keep Chalo Saath safe.' : 'Ratings help keep Chalo Saath safe.'}</p></Panel>;
+  if (rated) return <Panel icon="star" title="Thanks for rating"><RateArt /><p>You gave {rated} stars. {side === 'customer' ? `It counts towards ${other}’s rating.` : 'It helps other companions decide.'}</p></Panel>;
 
   return (
     <Panel icon="star" title={`How was your outing with ${other}?`}>
-      <RateArt />
       <form className="space-y-4" onSubmit={e => {
         e.preventDefault();
-        const r = text.trim() ? checkMessage(text) : { action: 'send' as const };
-        if (r.action === 'block') return setErr(r.reason);
-        update(s => ({
+        if (!stars) return setErr('Tap a star first.');
+        setBusy(true);
+        void update(s => ({
           bookings: s.bookings.map(x => x.id === b.id ? { ...x, [side === 'customer' ? 'ratedByCustomer' : 'ratedByCompanion']: stars } : x),
           reports: unsafe ? [{ id: uid('r'), bookingId: b.id, by: side === 'customer' ? b.customerId : b.companionId, against: side === 'customer' ? b.companionId : b.customerId, category: 'Felt unsafe (private)', detail: text, at: Date.now(), status: 'open' }, ...s.reports] : s.reports,
-        }));
+        })).finally(() => setBusy(false));
       }}>
         <fieldset>
           <legend className="label">Stars</legend>
           <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map(n => (
-              <button type="button" key={n} onClick={() => setStars(n)} aria-label={`${n} star${n > 1 ? 's' : ''}`} aria-pressed={n <= stars}
-                className="grid size-11 place-items-center rounded-lg hover:bg-marigold-50"><Icon name="star" className={`size-8 ${n <= stars ? 'fill-marigold text-marigold-ink' : 'text-edge'}`} /></button>
+              <button type="button" key={n} onClick={() => { setStars(n); setErr(''); }} aria-label={`${n} star${n > 1 ? 's' : ''}`} aria-pressed={n <= stars}
+                className="grid size-11 place-items-center rounded-lg hover:bg-marigold-50"><Icon key={String(n <= stars)} name="star" className={`size-8 ${n <= stars ? 'pop' : ''} ${n <= stars ? 'fill-marigold text-marigold-ink' : 'text-edge'}`} /></button>
             ))}
           </div>
         </fieldset>
-        <fieldset>
-          <legend className="label">What stood out?</legend>
-          <div className="flex flex-wrap gap-2">
-            {TAGS.map(t => (
-              <button type="button" key={t} aria-pressed={tags.includes(t)} onClick={() => setTags(x => x.includes(t) ? x.filter(y => y !== t) : [...x, t])}
-                className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ${tags.includes(t) ? 'bg-teal text-accent-ink ring-teal' : 'bg-surface text-ink ring-rule'}`}>{t}</button>
-            ))}
-          </div>
-        </fieldset>
-        <label className="block"><span className="label">A short comment (optional, moderated before it shows)</span>
-          <textarea className="field min-h-20 py-2" value={text} maxLength={300} onChange={e => { setText(e.target.value); setErr(''); }} />
-        </label>
         {err && <p role="alert" className="text-sm text-error">{err}</p>}
         <label className="flex cursor-pointer gap-3 rounded-xl bg-paper-2 p-4 text-sm">
-          <input type="checkbox" className="mt-0.5 size-4 accent-teal" checked={unsafe} onChange={e => setUnsafe(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={unsafe} onChange={e => setUnsafe(e.target.checked)} />
           <span><span className="font-semibold text-ink">I felt unsafe.</span> Private: only our trust team sees this, never {other}.</span>
         </label>
-        <button className="btn-primary">Submit rating</button>
+        {unsafe && <label className="enter block"><span className="label">What happened? (optional)</span>
+          <textarea className="field min-h-20 py-2" value={text} maxLength={800} onChange={e => setText(e.target.value)} />
+        </label>}
+        <button className="btn-primary w-full" disabled={busy}>{busy ? 'Sending…' : 'Submit rating'}</button>
       </form>
     </Panel>
   );
@@ -271,7 +260,7 @@ function RateArt() {
 
 function Panel({ icon, title, tone = 'teal', children }: { icon: Parameters<typeof Icon>[0]['name']; title: string; tone?: 'teal' | 'sos'; children: React.ReactNode }) {
   return (
-    <section className="mt-5 space-y-3 border-t border-rule px-(--gutter) py-5">
+    <section className="enter mt-5 space-y-3 border-t border-rule px-(--gutter) py-5">
       <h2 className="flex items-center gap-2 text-title">
         <Icon name={icon} className={`size-5 shrink-0 ${tone === 'sos' ? 'text-error' : 'text-teal'}`} />{title}
       </h2>

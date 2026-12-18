@@ -1,17 +1,19 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { setLocal, useDemo } from '@/lib/store';
+import { lapsed } from '@/lib/rules';
+import { setLocal, useDemo, useNow } from '@/lib/store';
 import { goGuest, goLive } from '@/lib/live';
-import { supabase } from '@/lib/supabase';
+import { landing, supabase } from '@/lib/supabase';
 import { Icon, type IconName } from './icons';
 import { Logo } from './ui';
 
 /** The app's top bar: the wordmark, and Sign in when signed out. Everything else lives in the tab bar. */
 export function SiteHeader() {
   const path = usePathname();
-  const { signedIn, syncError } = useDemo();
+  const router = useRouter();
+  const { signedIn, syncError, ready, needsAccount } = useDemo();
   // One place notices the session, wherever a sign-in or confirm link lands: load the real account, or show a signed-out app.
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_REVIEW_DEMO) return; // local design review only: keep the sample data, skip Supabase
@@ -21,15 +23,18 @@ export function SiteHeader() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+  // An email link can land on any page. If it failed, or the sign-up isn't finished, the sign-in screen takes over from there.
+  const resume = path !== '/signin' && landing.fromLink && (!!landing.error || needsAccount);
+  useEffect(() => { if (resume) { landing.fromLink = false; router.replace('/signin'); } }, [resume, router]);
   if (path === '/signin') return null;
   return (
-    <header className="sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
+    <header style={{ viewTransitionName: 'app-header' }} className="sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
       <div className="flex h-14 items-center justify-between gap-4 px-(--gutter)">
         <Logo size={32} />
-        {!signedIn && path !== '/signin' && <Link href="/signin" className="btn-primary min-h-10 px-4">Sign in</Link>}
+        {ready && !signedIn && <Link href="/signin" className="btn-primary min-h-10 px-4">{needsAccount ? 'Finish sign-up' : 'Sign in'}</Link>}
       </div>
       {syncError && (
-        <p role="alert" className="flex items-center justify-between gap-3 bg-error-50 px-(--gutter) py-2 text-sm text-error-700">
+        <p role="alert" className="enter flex items-center justify-between gap-3 bg-error-50 px-(--gutter) py-2 text-sm text-error-700">
           {syncError}<button type="button" className="link shrink-0" onClick={() => setLocal({ syncError: undefined })}>Dismiss</button>
         </p>
       )}
@@ -42,36 +47,40 @@ type Tab = { href: string; label: string; icon: IconName; badge?: number; match?
 /** Bottom tab bar, like a phone app. Detail screens with their own bottom bar (profile, booking, an open outing) hide it. */
 export function TabBar() {
   const path = usePathname();
-  const { signedIn, bookings, me } = useDemo();
+  const { signedIn, bookings, me, ready } = useDemo();
+  const now = useNow();
   if (['/admin', '/signin', '/book/', '/c/'].some(p => path.startsWith(p)) || /^\/outings\/[^/]+/.test(path)) return null;
 
-  const partner = path.startsWith('/partner');
-  const pending = bookings.filter(b => b.companionId === me.companion && b.status === 'requested').length;
+  // The companion side has its own tabs. A login with both profiles sees them under /partner; a companion-only login sees them everywhere.
+  const partner = !!me.companion && (!me.customer || path.startsWith('/partner'));
+  const pending = bookings.filter(b => b.companionId === me.companion && b.status === 'requested' && !lapsed(b, now)).length;
   const tabs: Tab[] = partner
     ? [
         { href: '/partner', label: 'Dashboard', icon: 'home', match: p => p === '/partner' },
         { href: '/partner/requests', label: 'Requests', icon: 'calendar', badge: pending },
-        { href: '/partner/profile', label: 'Profile', icon: 'user' },
+        { href: '/partner/messages', label: 'Messages', icon: 'chat' },
         { href: '/partner/earnings', label: 'Earnings', icon: 'wallet' },
+        { href: '/partner/profile', label: 'Profile', icon: 'user' },
       ]
     : [
         { href: '/', label: 'Home', icon: 'home', match: p => p === '/' || ['/how-it-works', '/safety', '/companions', '/legal'].some(x => p.startsWith(x)) },
         { href: '/explore', label: 'Explore', icon: 'search' },
         { href: '/outings', label: 'Outings', icon: 'calendar' },
         { href: '/messages', label: 'Messages', icon: 'chat' },
-        signedIn ? { href: '/account', label: 'Account', icon: 'user' } : { href: '/signin', label: 'Sign in', icon: 'user' },
+        signedIn || !ready ? { href: '/account', label: 'Account', icon: 'user' } : { href: '/signin', label: 'Sign in', icon: 'user' },
       ];
 
   return (
-    <nav aria-label={partner ? 'Companion' : 'Main'} className="fixed inset-x-0 bottom-0 z-(--z-sticky-nav) mx-auto max-w-(--container) border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
-      <ul className="grid h-(--tabbar)" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+    <nav style={{ viewTransitionName: 'app-tabs' }} aria-label={partner ? 'Companion' : 'Main'} className="fixed inset-x-0 bottom-0 z-(--z-sticky-nav) mx-auto max-w-(--container) border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
+      {/* Until the session is known the bar keeps its height but shows no tabs, so they never switch under a finger */}
+      <ul className={`grid h-(--tabbar) transition-opacity duration-(--dur-micro) ${ready ? '' : 'invisible opacity-0'}`} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map(t => {
           const on = t.match ? t.match(path) : path === t.href || path.startsWith(t.href + '/');
           return (
             <li key={t.href}>
               <Link href={t.href} aria-current={on ? 'page' : undefined}
-                className={`relative flex h-full flex-col items-center justify-center gap-1 text-xs transition-colors duration-(--dur-micro) ${on ? 'font-semibold text-teal-700' : 'text-muted hover:text-ink'}`}>
-                <Icon name={t.icon} className="size-6" />
+                className={`group relative flex h-full flex-col items-center justify-center gap-1 text-xs transition-colors duration-(--dur-micro) ${on ? 'font-semibold text-teal-700' : 'text-muted hover:text-ink'}`}>
+                <Icon name={t.icon} className={`size-6 transition-[fill,scale] duration-(--dur-short) ease-out group-active:scale-90 ${on ? 'fill-teal-100' : 'fill-transparent'}`} />
                 {t.label}
                 {t.badge ? <span className="absolute top-2 left-1/2 ml-2 min-w-5 rounded-full bg-marigold-ink px-1 text-center text-xs leading-5 font-semibold text-accent-ink">{t.badge}</span> : null}
               </Link>

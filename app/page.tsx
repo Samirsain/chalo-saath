@@ -10,7 +10,7 @@ import { covers } from '@/lib/photos';
 const PROMISES: [IconName, string, string][] = [
   ['id', 'Reviewed profiles', 'A person approves every companion before they go live.'],
   ['pin', 'Public places only', 'Approved cafes, parks, museums and event venues.'],
-  ['sos', 'SOS on every outing', 'One tap alerts our team and your emergency contact.'],
+  ['sos', 'SOS on every outing', 'One tap to call 112, alert our team and text your contact.'],
   ['wallet', 'Pay at the meetup', 'Fixed price, by UPI QR or cash. Never in advance.'],
 ];
 
@@ -21,7 +21,7 @@ const STEPS = [
 ];
 
 const SAFETY: [IconName, string][] = [
-  ['lock', 'Chat and calls stay in the app. Phone numbers are never shared.'],
+  ['lock', 'Chat stays in the app. Phone numbers are never shared.'],
   ['clock', 'Outings happen between 8am and 10pm, for a fixed time.'],
   ['check', 'A 4-digit start code at check-in, and a quiet “All good?” half-way.'],
   ['sos', 'An SOS button through every outing, with a one-tap call to 112.'],
@@ -119,7 +119,7 @@ export default async function Home() {
       <section className="px-(--gutter) pt-(--section-gap)">
         <div className="flex items-baseline justify-between gap-4">
           <h2>Companions in Jaipur</h2>
-          <Link href="/explore" className="link shrink-0 text-sm">Explore companions</Link>
+          <Link href="/explore" className="link shrink-0 text-sm">See all</Link>
         </div>
         <p className="mt-1 text-sm text-muted">Every profile is reviewed by a person before it goes live.</p>
         {four.length > 0 ? (

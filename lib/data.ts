@@ -22,6 +22,7 @@ export const CITIES: Record<CityKey, { name: string; status: 'live' | 'pilot' | 
   udaipur: { name: 'Udaipur', status: 'waitlist' },
   chandigarh: { name: 'Chandigarh', status: 'waitlist' },
 };
+export const LANGUAGES = ['Hindi', 'English', 'Rajasthani', 'Marwari', 'Punjabi', 'Urdu'];
 export const RATE_RANGE = { min: 250, max: 1500 };
 
 export type Venue = { id: string; city: CityKey; name: string; kind: string; area: string; hours: [number, number]; partner?: boolean };
@@ -46,12 +47,15 @@ export const venue = (id: string) => VENUES.find(v => v.id === id)!;
 
 export type Review = { by: string; stars: number; tags: string[]; text: string; when: string };
 export type Companion = {
-  id: string; name: string; gender: 'Woman' | 'Man'; ageRange: string; city: CityKey; languages: string[];
-  activities: Partial<Record<ActivityKey, number>>; bio: string; rating: number; outings: number;
+  id: string; name: string; gender?: 'Woman' | 'Man'; ageRange: string; city: CityKey; languages: string[];
+  activities: Partial<Record<ActivityKey, number>>; bio: string; rating: number | null; outings: number; // null until the first rating
   responseMins: number; cancelRate: number; police: boolean; tint: string;
   availability: ([number, number] | null)[]; // Mon..Sun, hours
   reviews: Review[];
   photo?: string; // approved profile picture
+  paused?: boolean; // switched off new requests
+  minOutings?: number; // accepts customers with at least this many completed outings
+  venueIds?: string[]; // accepts only these venues; all approved ones when missing
   posts?: { url: string; caption: string | null; at: number }[]; // approved posts, newest first
 };
 
@@ -102,7 +106,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   checked_in: 'Checked in', completed: 'Completed', reported: 'Reported', refunded: 'Cancelled', paid_out: 'Completed',
 };
 
-export type Customer = { id: string; name: string; outings: number; rating: number | null; verified: 'ID + selfie' | 'Pending'; joinedDaysAgo: number };
+export type Customer = { id: string; name: string; outings: number; rating: number | null; verified: 'ID + selfie' | 'Pending'; joinedDaysAgo: number; photo?: string };
 export const CUSTOMERS: Customer[] = [
   { id: 'u-arjun', name: 'Arjun', outings: 3, rating: 4.9, verified: 'ID + selfie', joinedDaysAgo: 40 },
   { id: 'u-kunal', name: 'Kunal', outings: 6, rating: 4.8, verified: 'ID + selfie', joinedDaysAgo: 90 },
@@ -130,6 +134,10 @@ export type Report = { id: string; bookingId: string; by: string; against: strin
 export type SosEvent = { id: string; bookingId: string; by: string; at: number; resolvedAt?: number; timeline: string[] };
 
 export type State = {
+  loadError?: boolean; // the session check couldn't reach the server; screens offer Try again
+  ready?: boolean; // false until the session check finishes, so screens never flash the wrong account
+  needsAccount?: boolean; // signed in, but the account (role and details) isn't created yet
+  companionLive?: boolean; // the signed-in companion has been approved and shows in Explore
   live?: boolean; // signed in to a real account: lib/live.ts keeps the data below in step with Supabase
   me: { customer: string; companion: string }; // the signed-in person's ids; empty when they have no such account
   syncError?: string;
@@ -148,7 +156,7 @@ export type State = {
   sos: SosEvent[];
   blocked: string[];
   waitlist: string[];
-  profile: { bio: string; rates: Partial<Record<ActivityKey, number>>; availability: ([number, number] | null)[]; minOutings: number; online: boolean; venues?: string[]; bioPending?: boolean };
+  profile: { bio: string; rates: Partial<Record<ActivityKey, number>>; availability: ([number, number] | null)[]; minOutings: number; online: boolean; languages: string[]; venues?: string[] };
 };
 
 export function seedState(now = Date.now()): State {
@@ -177,11 +185,11 @@ export function seedState(now = Date.now()): State {
       b({ id: 'b-193', customerId: 'u-sameer', companionId: 'c-rohan', activity: 'sports', venueId: 'v-fitzone', startAt: t(-4, 19), hours: 1, rate: 350, status: 'reported', holdReason: 'Report open: customer asked to move off-app' }),
     ],
     messages: [
-      { id: 'm1', bookingId: 'b-101', from: 'system', body: 'Kavya accepted. Chat and calls are open until 24 hours after the outing.', at: now - 26 * 36e5 },
+      { id: 'm1', bookingId: 'b-101', from: 'system', body: 'Kavya accepted. Chat is open until 24 hours after the outing.', at: now - 26 * 36e5 },
       { id: 'm2', bookingId: 'b-101', from: 'companion', body: 'Namaste Arjun! I’ll be at the main arch of Patrika Gate at 10. I’ll wear a mustard dupatta.', at: now - 25 * 36e5 },
       { id: 'm3', bookingId: 'b-101', from: 'customer', body: 'Perfect, see you there. Can we end near a chai stall?', at: now - 24.8 * 36e5 },
       { id: 'm4', bookingId: 'b-101', from: 'companion', body: 'Yes, there’s a good one on the way back. 🙂', at: now - 24.5 * 36e5 },
-      { id: 'm5', bookingId: 'b-203', from: 'system', body: 'You accepted. Chat and calls are open until 24 hours after the outing.', at: now - 20 * 36e5 },
+      { id: 'm5', bookingId: 'b-203', from: 'system', body: 'You accepted. Chat is open until 24 hours after the outing.', at: now - 20 * 36e5 },
       { id: 'm6', bookingId: 'b-203', from: 'customer', body: 'See you at the main gate at 5!', at: now - 19 * 36e5 },
       { id: 'm7', bookingId: 'b-193', from: 'customer', body: 'Let’s skip the app next time, what’s your number', at: t(-4, 19, 20), flagged: 'Blocked: off-app request' },
       { id: 'm8', bookingId: 'b-193', from: 'customer', body: 'which hotel gym do you go to at night', at: t(-4, 19, 21), flagged: 'Flagged: hotel, night' },
@@ -196,6 +204,11 @@ export function seedState(now = Date.now()): State {
     ],
     blocked: [],
     waitlist: [],
-    profile: { bio: rohan.bio, rates: { ...rohan.activities }, availability: [...rohan.availability], minOutings: 0, online: true },
+    profile: { bio: rohan.bio, rates: { ...rohan.activities }, availability: [...rohan.availability], languages: [...rohan.languages], minOutings: 0, online: true },
   };
+}
+
+/** The app before anyone is known: no account, no bookings. The sample data is only for the local design review. */
+export function guestState(): State {
+  return { ...seedState(), me: { customer: '', companion: '' }, signedIn: false, verified: false, emergency: null, bookings: [], messages: [], questions: {}, reports: [], sos: [], blocked: [], waitlist: [], ready: false };
 }

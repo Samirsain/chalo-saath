@@ -14,16 +14,16 @@ const LAYERS: { title: string; icon: IconName; items: [string, string][] }[] = [
     ['Companions stay in control', 'They choose their activities, venues, hours and which customers they accept, and can decline any booking without penalty.'],
   ] },
   { title: 'During the meeting', icon: 'pin', items: [
-    ['Check-in', 'A check-in at the venue plus a 4-digit start code.'],
-    ['Live location, if you want it', 'Share your location with your emergency contact and our safety team for the outing.'],
-    ['SOS, always visible', 'One tap alerts our safety team and your emergency contact with your live location, and shows a one-tap call to 112. A discreet “fake call” lets anyone leave politely.'],
-    ['Half-way check', 'A silent “All good?” at the half-way point. No reply in 10 minutes and our team calls you.'],
+    ['Start code', 'The outing begins only when your companion enters the 4-digit code from your phone, at the venue.'],
+    ['Share your location', 'Text your location to your emergency contact in one tap, any time during the outing.'],
+    ['SOS, always visible', 'One tap alerts our safety team and puts a call to 112, and a text to your emergency contact with your location, right in front of you. A discreet “fake call” lets anyone leave politely.'],
+    ['Half-way check', 'A quiet “All good?” at the half-way point, with SOS one tap away.'],
     ['Venue changes', 'Only to another approved venue, confirmed by both of you in the app.'],
   ] },
   { title: 'After the meeting', icon: 'star', items: [
     ['Two-way ratings', 'Plus a private “felt unsafe” report that only our trust team sees.'],
     ['Pay only at the meetup', 'Pay the price shown in the app, in person, after the start code. Never in advance, never a different amount.'],
-    ['Blocking', 'A companion can block a customer permanently; that customer never sees them again.'],
+    ['Blocking', 'Either of you can block the other. You can’t message or book each other again unless the block is lifted.'],
     ['Suspension on signals', 'Three low-safety signals from different companions suspend a customer pending review.'],
   ] },
 ];
@@ -32,7 +32,7 @@ const LAYERS: { title: string; icon: IconName; items: [string, string][] }[] = [
 const PROMISES: { title: string; text: string; icon: IconName; art?: string; alt: string }[] = [
   { title: 'Every companion is reviewed', text: 'Our team approves each companion and their photos before the profile goes live. ID and live selfie checks are being added.', icon: 'id', art: '/images/safety/everyone-verified.webp', alt: 'A young man taking a verification selfie beside an ID card with a green check and a shield' },
   { title: 'Only public places', text: 'Approved cafes, museums, parks and event venues. Never homes, hotels or private places.', icon: 'pin', art: '/images/safety/public-places-only.webp', alt: 'A city map with pins on a cafe, a museum and a park, and a house crossed out' },
-  { title: 'SOS on every outing', text: 'One tap reaches our safety team and your emergency contact, with a call to 112.', icon: 'sos', art: '/images/safety/sos-one-tap.webp', alt: 'A young woman pointing to the red SOS button on her phone, linked to a safety shield and a support agent' },
+  { title: 'SOS on every outing', text: 'One tap alerts our safety team, with a call to 112 and a text to your emergency contact.', icon: 'sos', art: '/images/safety/sos-one-tap.webp', alt: 'A young woman pointing to the red SOS button on her phone, linked to a safety shield and a support agent' },
   { title: 'Pay only at the meetup', text: 'The fixed price shown in the app, paid in person by UPI QR or cash. Never in advance, no deposits, no joining fees.', icon: 'wallet', alt: '' },
 ];
 
@@ -108,14 +108,14 @@ export default function Safety() {
           <h2 className="text-title">After a report</h2>
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-ink-2 marker:font-semibold marker:text-marigold-ink">
             <li>The booking freezes and its chat is kept for the review.</li>
-            <li>A trained person reviews the chat, call times and check-ins within 2 hours during booking hours.</li>
+            <li>A trained person reviews the chat and the booking record within 2 hours during booking hours.</li>
             <li>We act on the enforcement ladder and tell you the outcome.</li>
             <li>You can appeal a suspension or ban once; we answer within 7 days.</li>
           </ol>
         </div>
         <div>
           <h2 className="text-title">Police cooperation and your data</h2>
-          <p className="mt-4 max-w-[60ch] text-ink-2">We work with local police and answer lawful requests. Chat text and call details (who, when, how long, never audio) are kept for 180 days for safety disputes, then deleted. We never record calls.</p>
+          <p className="mt-4 max-w-[60ch] text-ink-2">We work with local police and answer lawful requests. Chat text is kept for 180 days for safety disputes, then deleted.</p>
           <a href="tel:112" className="btn-sos mt-6">In danger now? Call 112</a>
         </div>
       </section>

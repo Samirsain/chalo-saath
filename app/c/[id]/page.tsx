@@ -14,11 +14,11 @@ export async function generateMetadata({ params }: PageProps<'/c/[id]'>) {
 
 export default async function Profile({ params }: PageProps<'/c/[id]'>) {
   const c = await getCompanion((await params).id);
-  if (!c) notFound();
+  if (!c || Object.keys(c.activities).length === 0) notFound();
   return (
-    <div className="pb-40">
+    <div className="pb-10">
       <ProfileView c={c} photos={photosOf(c.id)} />
-      <BookBar id={c.id} name={c.name} from={Math.min(...Object.values(c.activities))} />
+      <BookBar id={c.id} name={c.name} from={Math.min(...Object.values(c.activities))} paused={c.paused} />
     </div>
   );
 }

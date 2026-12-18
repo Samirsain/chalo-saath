@@ -1,13 +1,15 @@
 'use client';
-// Prototype "backend": one state object in localStorage, shared across tabs, so customer,
-// companion and admin views of the same booking stay in sync.
-// Signed in to a real account, lib/live.ts loads the data from Supabase and update() sends changes back.
+// One state object for every screen. lib/live.ts fills it from Supabase and update() sends changes back.
 import { useSyncExternalStore } from 'react';
-import { seedState, type State } from './data';
+import { guestState, seedState, type State } from './data';
 import { push } from './live';
 
 const KEY = 'chalo-saath-demo-v1';
-const serverState = seedState();
+// Only the local design review (NEXT_PUBLIC_REVIEW_DEMO) uses the sample data and keeps it in localStorage.
+// The real app starts unknown (ready: false) and lib/live.ts fills it from the session, so no screen ever flashes a sample account.
+const review = !!process.env.NEXT_PUBLIC_REVIEW_DEMO;
+const sample = (): State => ({ ...seedState(), ready: true });
+const serverState = review ? sample() : guestState();
 let state: State = serverState;
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -15,15 +17,16 @@ const listeners = new Set<() => void>();
 function load() {
   if (loaded || typeof window === 'undefined') return;
   loaded = true;
+  if (!review) return;
   try {
     const raw = localStorage.getItem(KEY);
-    state = raw ? { ...seedState(), ...JSON.parse(raw) } : seedState();
+    state = raw ? { ...sample(), ...JSON.parse(raw), ready: true } : sample();
   } catch {
-    state = seedState();
+    state = sample();
   }
   window.addEventListener('storage', e => {
     if (e.key !== KEY) return;
-    state = e.newValue ? { ...seedState(), ...JSON.parse(e.newValue) } : seedState();
+    state = e.newValue ? { ...sample(), ...JSON.parse(e.newValue) } : sample();
     listeners.forEach(l => l());
   });
 }
@@ -38,16 +41,19 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 
-export function update(fn: (s: State) => Partial<State>) {
+/** Change the state. Screens update at once; the promise says whether the database kept it (a refused change is put back). */
+export function update(fn: (s: State) => Partial<State>): Promise<boolean> {
   load();
+  let saved = Promise.resolve(true);
   const prev = state;
   state = { ...state, ...fn(state) };
   if (state.live) {
     // The database writes the notices; drop the local copies screens add so they don't show twice.
     state = { ...state, messages: state.messages.filter(m => m.from !== 'system' || prev.messages.includes(m)) };
-    void push(prev, state);
-  } else localStorage.setItem(KEY, JSON.stringify(state));
+    saved = push(prev, state).catch(() => { setLocal({ syncError: 'Couldn’t save that. Check your connection and try again.' }); return false; });
+  } else if (review) localStorage.setItem(KEY, JSON.stringify(state));
   listeners.forEach(l => l());
+  return saved;
 }
 
 /** Set state from the database without sending it back. */
@@ -58,12 +64,6 @@ export function setLocal(patch: Partial<State>) {
 }
 
 export const snapshot = () => getState();
-
-export function resetDemo() {
-  localStorage.removeItem(KEY);
-  state = seedState();
-  listeners.forEach(l => l());
-}
 
 export function useDemo(): State {
   return useSyncExternalStore(subscribe, getState, () => serverState);

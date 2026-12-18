@@ -1,203 +1,107 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { Gate } from '@/components/gate';
+import { NewPost, PostGrid, ProfileHead, ProfilePicture } from '@/components/profile';
+import { Settings } from '@/components/settings';
+import { TabPanel, Tabs } from '@/components/tabs';
 import { Badge, Empty, StatusChip } from '@/components/ui';
 import { ACTIVITIES, STATUS_LABEL, companion, customer } from '@/lib/data';
 import { when } from '@/lib/format';
-import { NewPost, PostGrid, ProfilePicture } from '@/components/profile';
 import { saveBio } from '@/lib/media';
-import { checkMessage } from '@/lib/rules';
-import { supabase } from '@/lib/supabase';
-import { update, useDemo } from '@/lib/store';
+import { checkMessage, lapsed } from '@/lib/rules';
+import { useDemo, useNow } from '@/lib/store';
 
 const TABS = ['Posts', 'Outings', 'Settings'] as const;
 
-export default function Account() {
-  const router = useRouter();
+export default function Page() {
+  return <Gate side="customer" title="Your account" next="/account" instead="/partner/profile"><Account /></Gate>;
+}
+
+function Account() {
   const s = useDemo();
+  const now = useNow();
   const me = customer(s.me.customer);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Posts');
-  const [editBio, setEditBio] = useState(false);
-  const [bio, setBio] = useState('');
-  const [bioErr, setBioErr] = useState('');
-  const posts = (s.media ?? []).filter(p => p.kind === 'post');
-  const pendingFace = (s.media ?? []).find(p => p.kind === 'avatar' && p.status === 'in_review')?.url;
-  const bioCheck = checkMessage(bio);
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(s.emergency?.name ?? '');
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteErr, setDeleteErr] = useState('');
+  const media = (s.media ?? []).filter(p => p.owner === 'customer');
+  const posts = media.filter(p => p.kind === 'post');
+  const pendingFace = media.find(p => p.kind === 'avatar' && p.status === 'in_review')?.url;
   const mine = s.bookings.filter(b => b.customerId === s.me.customer).sort((a, b) => b.startAt - a.startAt);
-  const blockedBookings = s.bookings.filter(b => s.blocked.includes(b.id));
-
-  function download() {
-    const blob = new Blob([JSON.stringify({ profile: { verified: s.verified, emergency: s.emergency }, bookings: s.bookings.filter(b => b.customerId === s.me.customer) }, null, 2)], { type: 'application/json' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'chalo-saath-my-data.json' });
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
 
   return (
     <div className="pt-6">
-      {/* Profile header, social style: picture and three figures, then the name, bio and actions */}
-      <header className="px-(--gutter)">
-        <div className="flex items-center gap-5">
-          <ProfilePicture name={me.name} tint="var(--color-teal)" src={s.photo} pending={pendingFace} own={s.live} />
-          <dl className="grid flex-1 grid-cols-3 text-center">
-            {[
-              ['Posts', String(posts.filter(p => p.status === 'approved').length)],
-              ['Outings', String(mine.filter(b => b.status === 'completed' || b.status === 'paid_out').length)],
-              ['Rating', me.rating == null ? 'New' : me.rating.toFixed(1)],
-            ].map(([k, v]) => (
-              <div key={k} className="flex flex-col-reverse">
-                <dt className="text-xs text-muted">{k}</dt>
-                <dd className="font-display text-xl font-bold text-ink tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <h1 className="mt-4 text-section">{me.name}</h1>
-        {editBio ? (
-          <form className="mt-2 space-y-2" onSubmit={async e => {
-            e.preventDefault();
-            if (bioCheck.action === 'block') return;
-            const r = await saveBio(bio);
-            if (r) return setBioErr(r);
-            setEditBio(false);
-          }}>
-            <label className="block"><span className="label">Bio</span>
-              <textarea className="field min-h-20 py-2" maxLength={160} value={bio} autoFocus onChange={e => { setBio(e.target.value); setBioErr(''); }} aria-invalid={bioCheck.action === 'block'} aria-describedby="bio-note" />
-            </label>
-            <p id="bio-note" className={`text-sm ${bioCheck.action === 'block' ? 'text-error' : 'text-muted'}`}>{bioCheck.action === 'block' ? bioCheck.reason : `${160 - bio.length} characters left. No numbers, handles or links.`}</p>
-            {bioErr && <p role="alert" className="text-sm text-error">{bioErr}</p>}
-            <div className="flex gap-2"><button className="btn-primary min-h-10" disabled={bioCheck.action === 'block'}>Save</button><button type="button" className="btn-ghost min-h-10" onClick={() => setEditBio(false)}>Cancel</button></div>
-          </form>
-        ) : (
-          <p className="mt-1 text-pretty text-ink-2">{s.bio || (s.live ? 'Add a short bio so companions know a little about you.' : '')}</p>
-        )}
+      <ProfileHead name={me.name} face={<ProfilePicture name={me.name} tint="var(--color-teal)" src={s.photo} pending={pendingFace} own="customer" />}
+        figures={[['Posts', String(posts.filter(p => p.status === 'approved').length)], ['Outings', String(mine.filter(b => b.status === 'completed' || b.status === 'paid_out').length)], ['Rating', me.rating ? me.rating.toFixed(1) : 'New']]}>
+        {editing ? <BioForm onDone={() => setEditing(false)} /> : <p className="mt-1 text-pretty text-ink-2">{s.bio || 'Add a short bio so companions know a little about you.'}</p>}
         <p className="mt-2 flex flex-wrap gap-1.5">
-          {s.signedIn ? <Badge icon="check">18+ confirmed</Badge> : <Badge tone="marigold" icon="clock">Not signed in</Badge>}
+          <Badge icon="check">18+ confirmed</Badge>
           {me.joinedDaysAgo > 0 && <Badge tone="muted">Joined {me.joinedDaysAgo} {me.joinedDaysAgo === 1 ? 'day' : 'days'} ago</Badge>}
         </p>
-        {s.live && !editBio && (
+        {!editing && (
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" className="btn-ghost min-h-10" onClick={() => { setBio(s.bio ?? ''); setEditBio(true); }}>Edit profile</button>
-            <NewPost count={posts.length} />
+            <button type="button" className="btn-ghost" onClick={() => setEditing(true)}>{s.bio ? 'Edit bio' : 'Add bio'}</button>
+            <NewPost as="customer" count={posts.length} />
           </div>
         )}
-      </header>
+      </ProfileHead>
 
-      {/* Tabs */}
-      <div role="tablist" aria-label="Your account" className="mt-6 grid grid-cols-3 border-b border-rule">
-        {TABS.map(t => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px min-h-12 border-b-2 text-sm font-semibold transition-colors duration-(--dur-micro) ${tab === t ? 'border-teal text-teal-700' : 'border-transparent text-muted hover:text-ink'}`}>
-            {t}
-          </button>
+      <div className="mt-6"><Tabs tabs={TABS} value={tab} onChange={setTab} label="Your account" /></div>
+      <TabPanel key={tab} tab={tab} className={tab === 'Settings' ? '' : 'pt-0.5'}>
+        {tab === 'Posts' && <PostGrid posts={posts} name={me.name} own empty={
+          <div className="px-(--gutter) py-10 text-center">
+            <p className="font-semibold text-ink">No posts yet</p>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-muted">Share a photo from an outing. Fully clothed, in a normal setting. A person checks each one first.</p>
+          </div>
+        } />}
+
+        {tab === 'Outings' && (mine.length === 0 ? (
+          <div className="p-(--gutter)"><Empty icon="calendar" art="/images/outings-empty.webp" title="No outings yet"><Link href="/explore" className="btn-primary mt-3">Find a companion</Link></Empty></div>
+        ) : (
+          <ul className="grid grid-cols-3 gap-0.5">
+            {mine.map(b => {
+              const a = ACTIVITIES[b.activity];
+              return (
+                <li key={b.id}>
+                  <Link href={`/outings/${b.id}`} transitionTypes={['nav-forward']} aria-label={`${a.short} with ${companion(b.companionId)?.name ?? 'your companion'}, ${when(b.startAt)}, ${STATUS_LABEL[b.status]}`} className="relative block aspect-square overflow-hidden bg-cream focus-visible:-outline-offset-2">
+                    {a.art ? <Image src={a.art} alt="" fill sizes="160px" className="object-cover" /> : null}
+                    <span className="absolute top-1.5 right-1.5"><StatusChip status={b.status} lapsed={lapsed(b, now)} /></span>
+                    <span className="absolute inset-x-0 bottom-0 bg-ink/75 px-2 py-1 text-xs font-semibold text-accent-ink">{when(b.startAt).split(',')[0]}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         ))}
-      </div>
 
-      {tab === 'Outings' && (
-        <section role="tabpanel" aria-label="Outings" className="pt-0.5">
-          {mine.length === 0 ? (
-            <div className="p-(--gutter)"><Empty icon="calendar" art="/images/outings-empty.webp" title="No outings yet"><Link href="/explore" className="btn-primary mt-3">Find a companion</Link></Empty></div>
-          ) : (
-            <ul className="grid grid-cols-3 gap-0.5">
-              {mine.map(b => {
-                const a = ACTIVITIES[b.activity];
-                const label = `${a.short} with ${companion(b.companionId)!.name}, ${when(b.startAt)}, ${STATUS_LABEL[b.status]}`;
-                return (
-                  <li key={b.id}>
-                    <Link href={`/outings/${b.id}`} aria-label={label} className="relative block aspect-square overflow-hidden bg-cream">
-                      {a.art ? <Image src={a.art} alt="" fill sizes="160px" className="object-cover" /> : null}
-                      <span className="absolute top-1.5 right-1.5"><StatusChip status={b.status} /></span>
-                      <span className="absolute inset-x-0 bottom-0 bg-ink/75 px-2 py-1 text-xs font-semibold text-accent-ink">{when(b.startAt).split(',')[0]}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {tab === 'Posts' && (
-        <section role="tabpanel" aria-label="Posts" className="pt-0.5">
-          <PostGrid posts={posts} name={me.name} own empty={
-            <div className="px-(--gutter) py-10 text-center">
-              <p className="font-semibold text-ink">No posts yet</p>
-              <p className="mt-1 text-sm text-muted">Share a photo from an outing. Fully clothed, in a normal setting. A person checks each one first.</p>
-            </div>
-          } />
-        </section>
-      )}
-
-      {tab === 'Settings' && (
-        <div role="tabpanel" aria-label="Settings" className="divide-y divide-rule px-(--gutter)">
-          <Section title="Verification">
-            <div className="flex items-center gap-4">
-              <Image src="/images/verify/verification-pending.webp" alt="" width={600} height={600} className="size-20 rounded-lg bg-cream-3 object-cover" />
-              <p className="flex-1 text-sm text-muted">{'ID and live selfie checks are being added. We will ask you here once they are ready.'}</p>
-            </div>
-          </Section>
-
-          <Section title="Emergency contact">
-            {editing ? (
-              <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); update(st => ({ emergency: { name: name.trim() || 'Contact', phone: st.emergency?.phone ?? '+91 xxxxxxxxxx' } })); setEditing(false); }}>
-                <label className="flex-1"><span className="label">Name</span><input className="field" value={name} onChange={e => setName(e.target.value)} /></label>
-                <button className="btn-primary">Save</button>
-              </form>
-            ) : (
-              <div className="flex items-center justify-between gap-4">
-                <p className="text-sm">{s.emergency ? <><strong className="text-ink">{s.emergency.name}</strong>, {s.emergency.phone}</> : 'None added. SOS works best with one.'}</p>
-                <button type="button" className="btn-ghost min-h-10" onClick={() => setEditing(true)}>{s.emergency ? 'Change' : 'Add'}</button>
-              </div>
-            )}
-          </Section>
-
-          <Section title="Blocked">
-            {blockedBookings.length === 0 ? <p className="text-sm text-muted">You haven’t blocked anyone.</p> : (
-              <ul className="space-y-2 text-sm">
-                {blockedBookings.map(b => (
-                  <li key={b.id} className="flex items-center justify-between">
-                    <span>{companion(b.companionId)!.name}</span>
-                    <button type="button" className="link active:opacity-70" onClick={() => update(st => ({ blocked: st.blocked.filter(x => x !== b.id) }))}>Unblock</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section title="Privacy and your data">
-            <p className="text-sm text-muted">Chats and call details are kept for 180 days for safety reviews, then deleted. You can change optional choices or take a copy of your data at any time.</p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" className="btn-ghost min-h-10" onClick={download}>Download my data</button>
-              <button type="button" className="btn-ghost min-h-10" onClick={async () => { await supabase.auth.signOut(); router.push('/'); }}>Sign out</button>
-            </div>
-            <div className="mt-5">
-              {!confirmDelete ? (
-                <button type="button" className="text-sm font-semibold text-error underline underline-offset-4 active:opacity-70" onClick={() => setConfirmDelete(true)}>Delete my account</button>
-              ) : (
-                <div className="rounded-lg bg-error-50 p-4 text-sm">
-                  <p className="font-semibold text-error-700">Delete your account? Open bookings are cancelled. Safety records are kept for 180 days as the law requires, then deleted.</p>
-                  <div className="mt-3 flex gap-2">
-                    <button type="button" className="btn-sos min-h-10" disabled={deleting} onClick={async () => { setDeleting(true); const { error } = await supabase.rpc('delete_my_account'); if (error) { setDeleting(false); return setDeleteErr('We couldn’t delete your account. Try again.'); } await supabase.auth.signOut(); router.push('/'); }}>{deleting ? 'Deleting…' : 'Delete account'}</button>
-                    <button type="button" className="btn-ghost min-h-10" onClick={() => setConfirmDelete(false)}>Keep it</button>
-                  </div>
-                  {deleteErr && <p role="alert" className="mt-2 text-error-700">{deleteErr}</p>}
-                </div>
-              )}
-            </div>
-          </Section>
-        </div>
-      )}
+        {tab === 'Settings' && <Settings side="customer" />}
+      </TabPanel>
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="py-5"><h2 className="mb-3 text-title">{title}</h2>{children}</section>;
+function BioForm({ onDone }: { onDone: () => void }) {
+  const [bio, setBio] = useState(useDemo().bio ?? '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const check = checkMessage(bio);
+  const bad = check.action === 'block';
+  return (
+    <form className="enter mt-2 space-y-2" onSubmit={async e => {
+      e.preventDefault();
+      if (bad) return;
+      setBusy(true);
+      const failed = await saveBio(bio);
+      setBusy(false);
+      if (failed) setErr(failed); else onDone();
+    }}>
+      <label className="block"><span className="label">Bio</span>
+        <textarea className="field min-h-20 py-2" maxLength={160} value={bio} autoFocus onChange={e => { setBio(e.target.value); setErr(''); }} aria-invalid={bad} aria-describedby="bio-note" />
+      </label>
+      <p id="bio-note" className={`text-sm ${bad ? 'text-error' : 'text-muted'}`}>{bad ? check.reason : `${160 - bio.length} characters left. No numbers, handles or links.`}</p>
+      {err && <p role="alert" className="text-sm text-error">{err}</p>}
+      <div className="flex gap-2"><button className="btn-primary" disabled={bad || busy}>{busy ? 'Saving…' : 'Save bio'}</button><button type="button" className="btn-ghost" onClick={onDone}>Cancel</button></div>
+    </form>
+  );
 }

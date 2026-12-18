@@ -1,16 +1,17 @@
 'use client';
 // The live app: loads the signed-in person's data from Supabase into the store, and sends their changes back.
 // Screens keep writing through update(); push() turns each change into the matching insert or update.
-// Row Level Security and column grants (migrations 0001, 0006) decide what each person may read and change.
+// Row Level Security, column grants and triggers (supabase/migrations) decide what each person may read and change.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { register, type Booking, type Customer, type Message, type State } from './data';
-import { toCompanion } from './directory';
+import { COMPANION_COLS, toCompanion } from './directory';
 import { loadMine } from './media';
 import { setLocal, snapshot } from './store';
-import { supabase } from './supabase';
+import { supabase, type Role } from './supabase';
 
 type Row = Record<string, unknown>;
 const BOOKING_COLS = 'id, customer_id, companion_id, activity, venue_id, start_at, hours, rate, status, refund, rated_by_customer, rated_by_companion, risk, hold_reason, created_at';
+export const CUSTOMER_COLS = 'id, first_name, city, verified, rating, outings, bio, photo_url, created_at';
 const ms = (t: unknown) => Date.parse(String(t));
 const opt = <T,>(v: unknown) => (v ?? undefined) as T | undefined;
 
@@ -22,50 +23,73 @@ const toBooking = (r: Row, code = ''): Booking => ({
 });
 const toMessage = (r: Row): Message => ({ id: r.id as string, bookingId: r.booking_id as string, from: r.sender as Message['from'], body: r.body as string, at: ms(r.created_at), flagged: opt(r.flagged) });
 const toCustomer = (r: Row): Customer => ({
-  id: r.id as string, name: String(r.name).split(' ')[0], outings: (r.outings as number) ?? 0, rating: opt<number>(r.rating) ?? null,
-  verified: r.verified ? 'ID + selfie' : 'Pending', joinedDaysAgo: Math.max(0, Math.floor((Date.now() - ms(r.created_at)) / 864e5)),
+  id: r.id as string, name: String(r.first_name ?? ''), outings: (r.outings as number) ?? 0, rating: r.rating == null ? null : Number(r.rating),
+  verified: r.verified ? 'ID + selfie' : 'Pending', joinedDaysAgo: Math.max(0, Math.floor((Date.now() - ms(r.created_at)) / 864e5)), photo: opt(r.photo_url),
 });
 
 let channel: RealtimeChannel | null = null;
+// Supabase repeats SIGNED_IN when a tab regains focus; load once per person, one load at a time.
+let liveUser: string | null = null;
+let queue: Promise<unknown> = Promise.resolve();
+let epoch = 0; // goes up on sign-out, so a load that was still running can't sign the person back in
+const GUEST: Partial<State> = { live: false, signedIn: false, verified: false, loadError: false, photo: undefined, bio: undefined, media: [], companionLive: false, emergency: null, me: { customer: '', companion: '' }, bookings: [], messages: [], reports: [], sos: [], questions: {}, answers: {}, inbox: [], blocked: [] };
 
 /** Signed out: no bookings, no chat. */
 export function goGuest() {
-  void channel?.unsubscribe(); channel = null;
-  setLocal({ live: false, signedIn: false, verified: false, photo: undefined, bio: undefined, media: [], me: { customer: '', companion: '' }, bookings: [], messages: [], reports: [], sos: [], questions: {}, blocked: [] });
+  epoch++;
+  void channel?.unsubscribe(); channel = null; liveUser = null;
+  setLocal({ ...GUEST, ready: true, needsAccount: false });
 }
 
-/** Signed in with an account: load their bookings, chat, questions and blocks, then listen for changes. Returns false when they have no account yet. */
-export async function goLive(): Promise<boolean> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) { goGuest(); return false; }
-  const [{ data: cu }, { data: co }] = await Promise.all([
-    supabase.from('customers').select('*').eq('user_id', user.id).maybeSingle(),
-    supabase.from('companions').select('*').eq('user_id', user.id).maybeSingle(),
+/** Signed in: load the account and its bookings, then listen for changes. With no account row yet, the store says needsAccount. Force it after the account itself changed. */
+export function goLive(force = false): Promise<void> {
+  const run = queue.then(() => load(force));
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function load(force: boolean): Promise<void> {
+  const mine = epoch;
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  const uid = session?.user.id;
+  if (uid && !force && liveUser === uid) return;
+  // A failed read is never "no account": that would ask an existing person to sign up again.
+  const stop = () => { if (mine === epoch && !snapshot().live) setLocal({ loadError: true }); };
+  if (!uid) { if (sessionError) stop(); else goGuest(); return; }
+  setLocal({ loadError: false });
+  const [cu, co, em] = await Promise.all([
+    supabase.from('customers').select(CUSTOMER_COLS).eq('user_id', uid).maybeSingle(),
+    supabase.from('companions').select(COMPANION_COLS).eq('user_id', uid).maybeSingle(),
+    supabase.from('emergency_contacts').select('name, phone').maybeSingle(),
   ]);
-  if (!cu && !co) { goGuest(); return false; } // mid sign-up: no account row yet
-  const [{ data: bs }, { data: us }, { data: cs }, { data: bl }] = await Promise.all([
+  if (cu.error || co.error) return stop();
+  if (mine !== epoch) return;
+  if (!cu.data && !co.data) { liveUser = null; setLocal({ ...GUEST, ready: true, needsAccount: true }); return; } // mid sign-up: no account row yet
+  const [bs, us, cs, bl] = await Promise.all([
     supabase.from('bookings').select(BOOKING_COLS).order('start_at'),
-    supabase.from('customers').select('*'),
-    supabase.from('companions').select('*'),
+    supabase.from('customers').select(CUSTOMER_COLS),
+    supabase.from('companions').select(COMPANION_COLS),
     supabase.from('blocks').select('booking_id'),
   ]);
-  const rows = (bs ?? []) as Row[];
+  if (bs.error || us.error || cs.error) return stop();
+  const rows = (bs.data ?? []) as Row[], me = cu.data as Row | null, comp = co.data as Row | null;
   const { data: msgs } = rows.length ? await supabase.from('messages').select('*').in('booking_id', rows.map(r => r.id as string)).order('created_at') : { data: [] };
   // Only the customer can read a booking's start code; they show it to the companion at the venue.
-  const codes = await Promise.all(rows.map(r => (cu && r.customer_id === cu.id && r.status === 'accepted' ? supabase.rpc('my_start_code', { b: r.id }).then(x => (x.data as string) ?? '') : '')));
-  register(((cs ?? []) as Row[]).map(toCompanion), ((us ?? []) as Row[]).map(toCustomer));
+  const codes = await Promise.all(rows.map(r => (me && r.customer_id === me.id && r.status === 'accepted' ? supabase.rpc('my_start_code', { b: r.id }).then(x => (x.data as string) ?? '') : '')));
+  if (mine !== epoch) return;
+  register([...((cs.data ?? []) as Row[]), ...(comp ? [comp] : [])].map(toCompanion), ((us.data ?? []) as Row[]).map(toCustomer));
   setLocal({
-    live: true, signedIn: true,
+    live: true, signedIn: true, ready: true, needsAccount: false, loadError: false, companionLive: !!comp?.live,
     verified: true, // ponytail: ID and selfie checks aren't built yet, so any account may book; gate on customers.verified once KYC ships
-    me: { customer: (cu?.id as string) ?? '', companion: (co?.id as string) ?? '' },
-    photo: ((cu ?? co)?.photo_url as string) ?? undefined, bio: (cu?.bio as string) ?? '',
-    ...(co ? { profile: { bio: (co.bio as string) ?? '', rates: (co.activities as State['profile']['rates']) ?? {}, availability: (co.availability as State['profile']['availability'])?.length ? co.availability as State['profile']['availability'] : Array(7).fill(null), minOutings: (co.min_outings as number) ?? 0, online: co.online !== false, venues: (co.venue_ids as string[]) ?? undefined, bioPending: !!co.bio_pending } } : {}),
+    me: { customer: (me?.id as string) ?? '', companion: (comp?.id as string) ?? '' },
+    photo: opt(me?.photo_url), bio: (me?.bio as string) ?? '', emergency: em.data ?? null,
+    ...(comp ? { profile: { bio: (comp.bio as string) ?? '', rates: (comp.activities as State['profile']['rates']) ?? {}, availability: (comp.availability as State['profile']['availability'])?.length ? comp.availability as State['profile']['availability'] : Array(7).fill(null), languages: (comp.languages as string[]) ?? [], minOutings: (comp.min_outings as number) ?? 0, online: comp.online !== false, venues: opt(comp.venue_ids) } } : {}),
     bookings: rows.map((r, i) => toBooking(r, codes[i])), messages: ((msgs ?? []) as Row[]).map(toMessage),
-    reports: [], sos: [], blocked: ((bl ?? []) as Row[]).map(r => r.booking_id as string), syncError: undefined,
+    reports: [], sos: [], blocked: ((bl.data ?? []) as Row[]).map(r => r.booking_id as string), syncError: undefined,
   });
-  await Promise.all([loadQuestions(), loadMine()]);
+  liveUser = uid;
   listen();
-  return true;
+  await Promise.all([loadQuestions(), loadMine()]);
 }
 
 /** A customer's questions with any replies, and the questions a companion has received. */
@@ -99,7 +123,7 @@ function listen() {
       const s = snapshot();
       // A new request names a customer this companion hasn't seen yet.
       if (!s.bookings.some(b => b.customerId === r.customer_id)) {
-        const { data } = await supabase.from('customers').select('*').eq('id', r.customer_id as string).maybeSingle();
+        const { data } = await supabase.from('customers').select(CUSTOMER_COLS).eq('id', r.customer_id as string).maybeSingle();
         if (data) register([], [toCustomer(data)]);
       }
       const code = s.me.customer === r.customer_id && r.status === 'accepted'
@@ -121,46 +145,80 @@ function listen() {
     .subscribe();
 }
 
-/** Turn one store change into database writes. A failure shows in the header, so nothing is lost silently. */
-export async function push(prev: State, next: State) {
-  const fail = (what: string) => (e: { message: string } | null) => { if (e) setLocal({ syncError: `Couldn’t save ${what}. Check your connection and try again.` }); };
+type Fail = { message: string; code?: string } | null;
+
+/** Turn one store change into database writes. Anything refused is put back as it was and explained in the header. Resolves to false if something wasn't saved. */
+export async function push(prev: State, next: State): Promise<boolean> {
+  let saved = true;
+  const check = (what: string, e: Fail, undo?: () => void) => {
+    if (!e) return;
+    saved = false;
+    undo?.();
+    // P0001: our own rule in the database refused it, and its message is written for the person.
+    setLocal({ syncError: e.code === 'P0001' ? e.message : `Couldn’t save ${what}. Check your connection and try again.` });
+  };
   const before = new Map(prev.bookings.map(b => [b.id, b]));
   for (const b of next.bookings) {
     const old = before.get(b.id);
     if (!old) {
-      await supabase.from('bookings').insert({ id: b.id, customer_id: b.customerId, companion_id: b.companionId, activity: b.activity, venue_id: b.venueId, start_at: new Date(b.startAt).toISOString(), hours: b.hours, rate: b.rate }).then(r => fail('your request')(r.error));
+      const { error } = await supabase.from('bookings').insert({ id: b.id, customer_id: b.customerId, companion_id: b.companionId, activity: b.activity, venue_id: b.venueId, start_at: new Date(b.startAt).toISOString(), hours: b.hours, rate: b.rate });
+      check('your request', error, () => setLocal({ bookings: snapshot().bookings.filter(x => x.id !== b.id) }));
     } else if (old !== b) {
       const patch: Row = { refund: b.refund ?? null, rated_by_customer: b.ratedByCustomer ?? null, rated_by_companion: b.ratedByCompanion ?? null, hold_reason: b.holdReason ?? null };
       if (b.status !== old.status && b.status !== 'checked_in') patch.status = b.status; // checked_in only via start_outing()
-      await supabase.from('bookings').update(patch).eq('id', b.id).then(r => fail('that change')(r.error));
+      const { error } = await supabase.from('bookings').update(patch).eq('id', b.id);
+      check('that change', error, () => setLocal({ bookings: snapshot().bookings.map(x => (x.id === b.id ? old : x)) }));
     }
   }
   const seen = new Set(prev.messages.map(m => m.id));
   for (const m of next.messages) {
-    if (seen.has(m.id) || m.from === 'system' || m.flagged) continue; // notices come from the database; blocked text never leaves the phone
-    await supabase.from('messages').insert({ booking_id: m.bookingId, sender: m.from, body: m.body }).then(r => fail('your message')(r.error));
+    if (seen.has(m.id) || m.from === 'system' || m.flagged?.startsWith('Blocked')) continue; // notices come from the database; blocked text never leaves the phone
+    const { error } = await supabase.from('messages').insert({ booking_id: m.bookingId, sender: m.from, body: m.body, flagged: m.flagged ?? null });
+    check('your message', error, () => setLocal({ messages: snapshot().messages.filter(x => x.id !== m.id) }));
   }
   const oldReports = new Set(prev.reports.map(r => r.id));
   for (const r of next.reports.filter(x => !oldReports.has(x.id)))
-    await supabase.from('reports').insert({ id: r.id, booking_id: r.bookingId, by_id: r.by, against_id: r.against, category: r.category, detail: r.detail }).then(x => fail('your report')(x.error));
-  const oldSos = new Set(prev.sos.map(s => s.id));
-  for (const s of next.sos.filter(x => !oldSos.has(x.id)))
-    await supabase.from('sos_events').insert({ id: s.id, booking_id: s.bookingId, by_id: s.by, timeline: s.timeline }).then(x => fail('the SOS alert. Call 112 now')(x.error));
+    check('your report', (await supabase.from('reports').insert({ id: r.id, booking_id: r.bookingId, by_id: r.by, against_id: r.against, category: r.category, detail: r.detail })).error);
+  const oldSos = new Map(prev.sos.map(s => [s.id, s]));
+  for (const s of next.sos) {
+    const old = oldSos.get(s.id);
+    if (old === s) continue;
+    const { error } = old
+      ? await supabase.from('sos_events').update({ timeline: s.timeline, resolved_at: s.resolvedAt ? new Date(s.resolvedAt).toISOString() : null }).eq('id', s.id)
+      : await supabase.from('sos_events').insert({ id: s.id, booking_id: s.bookingId, by_id: s.by, timeline: s.timeline });
+    check(old ? 'the SOS update' : 'the SOS alert. Call 112 now', error);
+  }
   for (const [cid, list] of Object.entries(next.questions)) {
-    for (const body of list.slice((prev.questions[cid] ?? []).length))
-      await supabase.from('questions').insert({ companion_id: cid, customer_id: next.me.customer, body }).then(x => fail('your question')(x.error));
+    const old = prev.questions[cid] ?? [];
+    for (const body of list.slice(old.length))
+      check('your question', (await supabase.from('questions').insert({ companion_id: cid, customer_id: next.me.customer, body })).error, () => setLocal({ questions: { ...snapshot().questions, [cid]: old } }));
   }
   if (next.me.companion && prev.profile !== next.profile) {
     const p = next.profile;
-    await supabase.from('companions').update({ bio: p.bio, activities: p.rates, availability: p.availability, min_outings: p.minOutings, online: p.online, venue_ids: p.venues ?? null, bio_pending: !!p.bioPending })
-      .eq('id', next.me.companion).then(x => fail('your profile')(x.error));
+    const { error } = await supabase.from('companions').update({ bio: p.bio, activities: p.rates, availability: p.availability, languages: p.languages, min_outings: p.minOutings, online: p.online, venue_ids: p.venues ?? null })
+      .eq('id', next.me.companion);
+    check('your profile', error, () => setLocal({ profile: prev.profile }));
   }
+  if (next.emergency && prev.emergency !== next.emergency)
+    check('your emergency contact', (await supabase.from('emergency_contacts').upsert(next.emergency)).error, () => setLocal({ emergency: prev.emergency }));
+  const undoBlocks = () => setLocal({ blocked: prev.blocked });
   for (const id of next.blocked.filter(x => !prev.blocked.includes(x)))
-    await supabase.from('blocks').insert({ booking_id: id }).then(x => fail('the block')(x.error));
+    check('the block', (await supabase.from('blocks').insert({ booking_id: id })).error, undoBlocks);
+  for (const id of prev.blocked.filter(x => !next.blocked.includes(x)))
+    check('that change', (await supabase.from('blocks').delete().eq('booking_id', id)).error, undoBlocks);
+  return saved;
 }
 
-/** The companion types the customer's code; the database checks it and starts the outing. */
-export async function startOuting(bookingId: string, code: string) {
-  const { data } = await supabase.rpc('start_outing', { b: bookingId, code });
-  return data === true;
+/** The companion types the customer's code; the database checks it and starts the outing. Null means we couldn't ask. */
+export async function startOuting(bookingId: string, code: string): Promise<boolean | null> {
+  const { data, error } = await supabase.rpc('start_outing', { b: bookingId, code });
+  return error ? null : data === true;
+}
+
+/** Adds the other profile to the same login. A new companion profile stays hidden until a person approves it. Returns an error message, or null. */
+export async function addProfile(role: Role): Promise<string | null> {
+  const { error } = await supabase.rpc(role === 'companion' ? 'apply_as_companion' : 'add_customer_profile');
+  if (error) return error.code === 'P0001' ? error.message : 'We couldn’t set that up. Check your connection and try again.';
+  await goLive(true);
+  return null;
 }

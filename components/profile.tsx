@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { addPhoto, MAX_POSTS, removePhoto, type Post } from '@/lib/media';
 import { checkMessage } from '@/lib/rules';
+import type { Role } from '@/lib/supabase';
 import { Icon } from './icons';
 import { Avatar, Badge } from './ui';
 
@@ -16,23 +17,44 @@ const STATUS: Record<Post['status'], { tone: 'marigold' | 'sos' | 'ok'; label: s
   approved: { tone: 'ok', label: 'Live', note: '' },
 };
 
+/** The top of every profile, yours or someone else's: face, three figures, name, then whatever that screen adds. */
+export function ProfileHead({ face, figures, name, children }: { face: React.ReactNode; figures: [label: string, value: string][]; name: string; children?: React.ReactNode }) {
+  return (
+    <header className="px-(--gutter)">
+      <div className="flex items-center gap-5">
+        {face}
+        <dl className="grid flex-1 grid-cols-3 text-center">
+          {figures.map(([k, v]) => (
+            <div key={k} className="flex flex-col-reverse">
+              <dt className="text-xs text-muted">{k}</dt>
+              <dd className="font-display text-xl font-bold text-ink tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <h1 className="mt-4 text-section">{name}</h1>
+      {children}
+    </header>
+  );
+}
+
 /** The profile picture. Your own opens the photo picker; a new picture shows to you at once and to others after review. */
-export function ProfilePicture({ name, tint, src, pending, own, blurred }: { name: string; tint: string; src?: string; pending?: string; own?: boolean; blurred?: boolean }) {
+export function ProfilePicture({ name, tint, src, pending, own, blurred, face: faceId }: { name: string; tint: string; src?: string; pending?: string; own?: Role; blurred?: boolean; face?: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const face = <Avatar name={name} tint={tint} size="size-20 text-3xl" src={pending ?? src} blurred={blurred} />;
+  const face = <Avatar name={name} tint={tint} size="size-20 text-3xl" src={pending ?? src} blurred={blurred} face={faceId} />;
   if (!own) return face;
   return (
     <div className="relative shrink-0">
       <label className="block cursor-pointer rounded-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
         <input type="file" accept="image/*" className="sr-only" aria-label={src || pending ? 'Change profile picture' : 'Add a profile picture'} disabled={busy}
-          onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setBusy(true); setErr((await addPhoto(f, 'avatar')) ?? ''); setBusy(false); }} />
+          onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setBusy(true); setErr((await addPhoto(own, f, 'avatar')) ?? ''); setBusy(false); }} />
         {face}
         <span className="absolute right-0 bottom-0 grid size-7 place-items-center rounded-full bg-teal text-accent-ink ring-2 ring-paper" aria-hidden="true">
           {busy ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" /> : <Icon name="plus" className="size-4" />}
         </span>
       </label>
-      {pending && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2"><Badge tone="marigold">In review</Badge></span>}
+      {pending && <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap"><Badge tone="marigold">In review</Badge></span>}
       {err && <p role="alert" className="absolute top-full mt-3 w-56 text-sm text-error">{err}</p>}
     </div>
   );
@@ -48,8 +70,8 @@ export function PostGrid({ posts, name, own, blurred, empty }: { posts: Shown[];
         {posts.map((p, i) => (
           <li key={p.id ?? p.url}>
             <button type="button" onClick={() => !blurred && setOpen(i)} aria-label={`Open ${own ? 'your' : `${name}’s`} post from ${day(p.at)}${p.caption ? `: ${p.caption}` : ''}`}
-              className="relative block aspect-square w-full overflow-hidden bg-cream focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
-              <Image src={p.url} alt="" fill sizes="(min-width: 480px) 160px, 33vw" className={`object-cover ${blurred ? 'scale-110 blur-md' : ''} ${p.status && p.status !== 'approved' ? 'opacity-70' : ''}`} />
+              className="relative block aspect-square w-full group overflow-hidden bg-cream focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
+              <Image src={p.url} alt="" fill sizes="(min-width: 480px) 160px, 33vw" className={`object-cover transition-[filter] duration-(--dur-micro) group-active:brightness-90 ${blurred ? 'scale-110 blur-md' : ''} ${p.status && p.status !== 'approved' ? 'opacity-70' : ''}`} />
               {own && p.status && p.status !== 'approved' && <span className="absolute top-1.5 left-1.5"><Badge tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Badge></span>}
             </button>
           </li>
@@ -70,14 +92,14 @@ function PostViewer({ posts, index, name, own, onIndex, onClose }: { posts: Show
   return (
     <dialog ref={ref} onClose={onClose} aria-label={`${name}, post ${index + 1} of ${posts.length}`}
       onKeyDown={e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); }}
-      className="m-auto h-dvh max-h-none w-full max-w-(--container) bg-ink p-0 text-accent-ink backdrop:bg-ink/80">
+      className="pane m-auto h-dvh max-h-none w-full max-w-(--container) bg-ink p-0 text-accent-ink backdrop:bg-ink/80">
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-3 px-(--gutter) py-3">
           <p className="text-sm text-accent-ink/80 tabular-nums">{index + 1} of {posts.length}</p>
           <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="grid size-11 place-items-center rounded-full hover:bg-accent-ink/10"><Icon name="close" className="size-5" /></button>
         </div>
         <div className="relative min-h-0 flex-1">
-          <Image src={p.url} alt={p.caption ?? `${name}, photo ${index + 1}`} fill sizes="480px" className="object-contain" priority />
+          <Image key={p.url} src={p.url} alt={p.caption ?? `${name}, photo ${index + 1}`} fill sizes="480px" className="enter object-contain" preload />
           {posts.length > 1 && <>
             <button type="button" onClick={() => go(-1)} aria-label="Previous post" className="absolute inset-y-0 left-0 w-1/4" />
             <button type="button" onClick={() => go(1)} aria-label="Next post" className="absolute inset-y-0 right-0 w-1/4" />
@@ -102,7 +124,7 @@ function PostViewer({ posts, index, name, own, onIndex, onClose }: { posts: Show
 }
 
 /** "New post": pick a photo, add a caption, share it for review. */
-export function NewPost({ count, className = 'btn-ghost min-h-10' }: { count: number; className?: string }) {
+export function NewPost({ as, count, className = 'btn-ghost' }: { as: Role; count: number; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
@@ -122,11 +144,11 @@ export function NewPost({ count, className = 'btn-ghost min-h-10' }: { count: nu
         <Icon name="plus" className="size-4" />New post
       </label>
       {full && <span id="posts-full" className="sr-only">You have {MAX_POSTS} posts, the most allowed. Delete one to add another.</span>}
-      <dialog ref={ref} onClose={reset} aria-labelledby="new-post-title" className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-surface p-0 text-ink shadow-[0_24px_64px_-24px_color-mix(in_oklab,var(--color-ink)_45%,transparent)] backdrop:bg-ink/60">
+      <dialog ref={ref} onClose={reset} aria-labelledby="new-post-title" className="pane m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-surface p-0 text-ink shadow-[0_24px_64px_-24px_color-mix(in_oklab,var(--color-ink)_45%,transparent)] backdrop:bg-ink/60">
         <form method="dialog" className="space-y-4 p-5" onSubmit={async e => {
           e.preventDefault();
           if (!file || check.action === 'block') return;
-          setBusy(true); const r = await addPhoto(file, 'post', caption); setBusy(false);
+          setBusy(true); const r = await addPhoto(as, file, 'post', caption); setBusy(false);
           if (r) return setErr(r);
           ref.current?.close();
         }}>

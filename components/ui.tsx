@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { ViewTransition } from 'react';
 import { Icon, type IconName } from './icons';
 import { STATUS_LABEL, type Status } from '@/lib/data';
 
@@ -14,8 +15,13 @@ export function Logo({ size = 36, onDark = false }: { size?: number; onDark?: bo
   );
 }
 
-export function Avatar({ name, tint, size = 'size-14', blurred = false, src }: { name: string; tint: string; size?: string; blurred?: boolean; src?: string }) {
-  // Real photo when the companion has one (head and shoulders), initials otherwise
+/** `face` names the person so the same face moves from a list to their profile, the booking and the outing. Use it once per person on a screen. */
+export function Avatar({ face, ...p }: { name: string; tint: string; size?: string; blurred?: boolean; src?: string; face?: string }) {
+  return face ? <ViewTransition name={`face-${face}`} share="face" default="none"><Face {...p} /></ViewTransition> : <Face {...p} />;
+}
+
+function Face({ name, tint, size = 'size-14', blurred = false, src }: { name: string; tint: string; size?: string; blurred?: boolean; src?: string }) {
+  // Real photo when the person has one (head and shoulders), initials otherwise
   if (src) return (
     <span className={`${size} relative inline-block shrink-0 overflow-hidden rounded-full ring-2 ring-surface`} aria-hidden="true">
       <Image src={src} alt="" fill sizes="80px" className={`object-cover object-top ${blurred ? 'scale-125 blur-md' : ''}`} />
@@ -27,7 +33,7 @@ export function Avatar({ name, tint, size = 'size-14', blurred = false, src }: {
       style={{ background: tint }}
       aria-hidden="true"
     >
-      {name[0]}
+      {name[0] ?? '?'}
     </span>
   );
 }
@@ -38,7 +44,7 @@ export function Stars({ value, count }: { value: number | null; count?: number }
     <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink">
       <Icon name="star" className="size-4 fill-marigold text-marigold-ink" />
       {value.toFixed(1)}
-      {count != null && <span className="font-normal text-muted">from {count} outings</span>}
+      {count != null && <span className="font-normal text-muted">from {count} {count === 1 ? 'outing' : 'outings'}</span>}
     </span>
   );
 }
@@ -72,7 +78,8 @@ const STATUS_TONE: Record<Status, 'ok' | 'teal' | 'marigold' | 'muted' | 'sos'> 
   requested: 'marigold', accepted: 'teal', checked_in: 'teal', completed: 'ok', paid_out: 'ok',
   declined: 'muted', cancelled_customer: 'muted', cancelled_companion: 'muted', refunded: 'muted', reported: 'sos',
 };
-export function StatusChip({ status }: { status: Status }) {
+export function StatusChip({ status, lapsed }: { status: Status; lapsed?: boolean }) {
+  if (lapsed) return <Badge tone="muted">No reply</Badge>;
   return <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>;
 }
 
@@ -88,8 +95,8 @@ export function RuleNote({ className = '' }: { className?: string }) {
 export function PageHead({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <header className="mb-6">
-      <h1 className="text-3xl">{title}</h1>
-      {children && <div className="mt-3 max-w-2xl text-muted">{children}</div>}
+      <h1 className="text-display-s">{title}</h1>
+      {children && <div className="mt-2 text-ink-2">{children}</div>}
     </header>
   );
 }
