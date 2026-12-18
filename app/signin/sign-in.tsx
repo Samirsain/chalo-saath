@@ -3,13 +3,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Skeleton } from '@/components/gate';
 import { GoogleButton } from '@/components/google-button';
 import { Icon, type IconName } from '@/components/icons';
 import { Logo } from '@/components/ui';
 import { CITIES, type CityKey } from '@/lib/data';
 import { goLive } from '@/lib/live';
-import { useDemo } from '@/lib/store';
+import { snapshot, useDemo } from '@/lib/store';
 import { authProblem, createAccount, landing, supabase, type Role } from '@/lib/supabase';
 
 type Step = 'start' | 'code' | 'role' | 'profile' | 'companion-next';
@@ -41,7 +40,15 @@ export function SignIn({ next }: { next: string }) {
   const [gender, setGender] = useState('');
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
+  const [finishing, setFinishing] = useState(false); // Google or a code said yes; the account is loading
+  // A failed link explains itself once; the first thing the person does clears it.
+  const [err, setErr] = useState(landing.error);
+  useEffect(() => {
+    if (!landing.error) return;
+    landing.error = '';
+    // Take it out of the address too, so a refresh doesn't repeat it. After a tick: Next puts the original address back while it starts up.
+    setTimeout(() => history.replaceState(null, '', next === '/explore' ? '/signin' : `/signin?next=${encodeURIComponent(next)}`), 0);
+  }, [next]);
 
   // Which sign-in methods are switched on in Supabase; phone leads as soon as SMS is set up there.
   useEffect(() => {
@@ -63,7 +70,7 @@ export function SignIn({ next }: { next: string }) {
   useEffect(() => { if (done) router.replace(dest); }, [done, dest, router]);
 
   // A session without an account always continues at the role step, wherever it came from.
-  const shown: Step | 'checking' = done || (!ready && !loadError) ? 'checking' : needsAccount && (step === 'start' || step === 'code') ? 'role' : step;
+  const shown: Step | 'checking' | 'offline' = done || finishing ? 'checking' : loadError ? 'offline' : !ready ? 'checking' : needsAccount && (step === 'start' || step === 'code') ? 'role' : step;
 
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
@@ -85,9 +92,25 @@ export function SignIn({ next }: { next: string }) {
     setBusy(true);
     setErr('');
     const { error } = await supabase.auth.verifyOtp(useEmail ? { email, token, type: 'email' } : { phone: `+91${phone}`, token, type: 'sms' });
-    if (error) { setBusy(false); setCode(''); return setErr(authProblem(error)); }
-    await goLive(); // then this screen moves on by itself
     setBusy(false);
+    if (error) { setCode(''); return setErr(authProblem(error)); }
+    await finish();
+  }
+
+  /** Signed in: load the account behind one calm screen. The store then decides what comes next. */
+  async function finish() {
+    setFinishing(true);
+    await goLive().catch(() => {});
+    if (snapshot().needsAccount) setStep('role');
+    setFinishing(false);
+  }
+
+  async function googleCredential(token: string, nonce: string) {
+    setErr('');
+    setFinishing(true);
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce });
+    if (error) { setFinishing(false); return setErr(error.status && error.status < 500 ? 'Google sign-in didn’t finish. Please try again.' : 'We couldn’t connect. Check your internet and try again.'); }
+    await finish();
   }
 
   async function google() {
@@ -118,9 +141,8 @@ export function SignIn({ next }: { next: string }) {
     setBusy(false);
   }
 
-  const compact = shown !== 'start' && shown !== 'checking';
-  const problem = err || (shown === 'start' ? landing.error : '');
-  const errorText = problem && <p id={ERR} role="alert" className="enter text-sm text-error">{problem}</p>;
+  const compact = !['start', 'checking', 'offline'].includes(shown);
+  const errorText = err && <p id={ERR} role="alert" className="enter text-sm text-error">{err}</p>;
   const described = err ? { 'aria-invalid': true, 'aria-describedby': ERR } : {};
 
   return (
@@ -142,7 +164,20 @@ export function SignIn({ next }: { next: string }) {
 
       <main className="relative -mt-6 rounded-t-3xl bg-paper px-5 pt-6 md:mt-0 md:flex md:min-h-dvh md:items-center md:justify-center md:rounded-none md:px-10 md:py-10">
         <div key={shown} className="enter w-full md:max-w-[420px] md:rounded-xl md:bg-surface md:p-8 md:shadow-[0_16px_48px_-20px_color-mix(in_oklab,var(--color-ink)_30%,transparent)]">
-          {shown === 'checking' && <div className="-mx-(--gutter) min-h-72"><Skeleton /></div>}
+          {shown === 'checking' && (
+            <div role="status" className="flex min-h-72 flex-col items-center justify-center gap-4 text-teal">
+              <span className="size-8 animate-spin rounded-full border-[3px] border-current border-r-transparent" aria-hidden="true" />
+              <p className="font-semibold text-ink">{finishing || done ? 'Signing you in…' : 'One moment…'}</p>
+            </div>
+          )}
+
+          {shown === 'offline' && (
+            <div className="flex flex-col gap-4 pb-6">
+              <h1 className="text-section">We couldn’t load your account</h1>
+              <p className="text-ink-2">You are signed in. Check your internet connection, then try again.</p>
+              <button type="button" className="btn-primary min-h-12 w-full" onClick={finish}>Try again</button>
+            </div>
+          )}
 
           {shown === 'start' && (
             <form onSubmit={send} noValidate className="flex flex-col gap-4">
@@ -167,7 +202,7 @@ export function SignIn({ next }: { next: string }) {
               {!useEmail && <p className="flex items-start gap-2 text-sm text-muted"><Icon name="lock" className="mt-0.5 size-4 shrink-0 text-teal" />Your number stays private. Nobody you meet sees it.</p>}
               {errorText}
               <button className="btn-primary min-h-12 w-full" disabled={busy}>{busy && <Spinner />}{busy ? 'Sending…' : 'Continue'}</button>
-              {providers.google && <GoogleButton onError={setErr} onRedirect={google} />}
+              {providers.google && <GoogleButton onCredential={googleCredential} onRedirect={google} />}
               {providers.phone && <button type="button" className="link min-h-11 self-center text-sm" onClick={() => { setUseEmail(u => !u); setErr(''); }}>{useEmail ? 'Use my mobile number instead' : 'Use email instead'}</button>}
               <p className="pb-6 text-center text-xs text-muted">By continuing you agree to our <Link className="link" href="/legal#terms">Terms</Link> and <Link className="link" href="/legal#privacy">Privacy Policy</Link>.</p>
             </form>
@@ -242,7 +277,7 @@ export function SignIn({ next }: { next: string }) {
                 <h1 className="text-section">Your account is ready</h1>
                 <p className="mt-2 text-ink-2">Next, add your photos, activities, rates and hours. Our team reviews your profile before anyone can see it.</p>
               </div>
-              <Link href="/partner/profile?tab=Edit" className="btn-primary min-h-12 w-full">Complete my profile</Link>
+              <Link href="/partner/profile?tab=Details&open=bio" className="btn-primary min-h-12 w-full">Complete my profile</Link>
               <Link href="/partner" className="link min-h-11 self-center text-sm">Do it later</Link>
             </div>
           )}

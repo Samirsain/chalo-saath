@@ -69,7 +69,7 @@ export function BookBar({ id, name, from, paused }: { id: string; name: string; 
   const mine = me.companion === id;
   const hostOnly = signedIn && !me.customer && !mine;
   const isBlocked = bookings.some(b => b.companionId === id && blocked.includes(b.id));
-  const [line, action] = mine ? ['Your public profile', <Link key="a" href="/partner/profile?tab=Edit" className="btn-ghost">Edit details</Link>]
+  const [line, action] = mine ? ['Your public profile', <Link key="a" href="/partner/profile?tab=Details" className="btn-ghost">Edit details</Link>]
     : hostOnly ? ['You’re signed in as a companion', <Link key="a" href="/partner/profile?tab=Settings" className="btn-ghost">Book too</Link>]
     : isBlocked ? [`You blocked ${name}`, null]
     : paused ? [`${name} isn’t taking bookings right now`, null]

@@ -206,6 +206,7 @@ export async function push(prev: State, next: State): Promise<boolean> {
     check('the block', (await supabase.from('blocks').insert({ booking_id: id })).error, undoBlocks);
   for (const id of prev.blocked.filter(x => !next.blocked.includes(x)))
     check('that change', (await supabase.from('blocks').delete().eq('booking_id', id)).error, undoBlocks);
+  if (saved && snapshot().syncError) setLocal({ syncError: undefined }); // the retry worked, so the old warning is no longer true
   return saved;
 }
 

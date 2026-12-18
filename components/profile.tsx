@@ -38,11 +38,30 @@ export function ProfileHead({ face, figures, name, children }: { face: React.Rea
   );
 }
 
+/** The top of your own profile: everything in one compact row, with what you can change right under it. */
+export function OwnHead({ face, figures, name, note, children }: { face: React.ReactNode; figures: [label: string, value: string][]; name: string; note: string; children?: React.ReactNode }) {
+  return (
+    <header className="px-(--gutter)">
+      <div className="flex items-center gap-4">
+        {face}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-section">{name}</h1>
+          <p className="mt-0.5 truncate text-sm text-muted">{note}</p>
+          <dl className="mt-1.5 flex gap-4 text-sm">
+            {figures.map(([k, v]) => <div key={k} className="flex flex-row-reverse items-baseline gap-1"><dt className="text-muted">{k}</dt><dd className="font-semibold text-ink tabular-nums">{v}</dd></div>)}
+          </dl>
+        </div>
+      </div>
+      {children}
+    </header>
+  );
+}
+
 /** The profile picture. Your own opens the photo picker; a new picture shows to you at once and to others after review. */
 export function ProfilePicture({ name, tint, src, pending, own, blurred, face: faceId }: { name: string; tint: string; src?: string; pending?: string; own?: Role; blurred?: boolean; face?: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const face = <Avatar name={name} tint={tint} size="size-20 text-3xl" src={pending ?? src} blurred={blurred} face={faceId} />;
+  const face = <Avatar name={name} tint={tint} size={own ? "size-18 text-2xl" : "size-20 text-3xl"} src={pending ?? src} blurred={blurred} face={faceId} />;
   if (!own) return face;
   return (
     <div className="relative shrink-0">
@@ -61,12 +80,13 @@ export function ProfilePicture({ name, tint, src, pending, own, blurred, face: f
 }
 
 /** Square posts, newest first. Tapping one opens it full screen. Guests see them blurred. */
-export function PostGrid({ posts, name, own, blurred, empty }: { posts: Shown[]; name: string; own?: boolean; blurred?: boolean; empty: React.ReactNode }) {
+export function PostGrid({ posts, name, own, blurred, empty, lead }: { posts: Shown[]; name: string; own?: boolean; blurred?: boolean; empty: React.ReactNode; lead?: React.ReactNode }) {
   const [open, setOpen] = useState<number | null>(null);
-  if (posts.length === 0) return <>{empty}</>;
+  if (posts.length === 0) return lead ? <div className="grid grid-cols-3 gap-0.5">{lead}<div className="col-span-2 grid content-center px-4">{empty}</div></div> : <>{empty}</>;
   return (
     <>
       <ul className="grid grid-cols-3 gap-0.5">
+        {lead && <li>{lead}</li>}
         {posts.map((p, i) => (
           <li key={p.id ?? p.url}>
             <button type="button" onClick={() => !blurred && setOpen(i)} aria-label={`Open ${own ? 'your' : `${name}’s`} post from ${day(p.at)}${p.caption ? `: ${p.caption}` : ''}`}
@@ -123,6 +143,9 @@ function PostViewer({ posts, index, name, own, onIndex, onClose }: { posts: Show
   );
 }
 
+/** The first square of your own grid. */
+export const NEW_TILE = 'flex aspect-square w-full flex-col items-center justify-center gap-1.5 bg-teal-50 text-sm font-semibold text-teal-700 transition-colors duration-(--dur-micro) hover:bg-teal-100 active:bg-teal-100';
+
 /** "New post": pick a photo, add a caption, share it for review. */
 export function NewPost({ as, count, className = 'btn-ghost' }: { as: Role; count: number; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -141,7 +164,7 @@ export function NewPost({ as, count, className = 'btn-ghost' }: { as: Role; coun
       <label className={`${className} cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${full ? 'pointer-events-none opacity-55' : ''}`}>
         <input type="file" accept="image/*" className="sr-only" disabled={full} aria-describedby={full ? 'posts-full' : undefined}
           onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setFile(f); setPreview(URL.createObjectURL(f)); ref.current?.showModal(); }} />
-        <Icon name="plus" className="size-4" />New post
+        <Icon name="plus" className="size-5" />New post
       </label>
       {full && <span id="posts-full" className="sr-only">You have {MAX_POSTS} posts, the most allowed. Delete one to add another.</span>}
       <dialog ref={ref} onClose={reset} aria-labelledby="new-post-title" className="pane m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-surface p-0 text-ink shadow-[0_24px_64px_-24px_color-mix(in_oklab,var(--color-ink)_45%,transparent)] backdrop:bg-ink/60">

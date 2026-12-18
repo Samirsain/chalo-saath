@@ -7,6 +7,7 @@ import { inr, span, when } from '@/lib/format';
 import { lapsed, price } from '@/lib/rules';
 import { useDemo, useNow } from '@/lib/store';
 import { RequestCard } from './request-card';
+import { Progress, stepHref, useSteps } from './steps';
 
 const IST = 5.5 * 36e5;
 const dayOf = (ts: number) => Math.floor((ts + IST) / 864e5);
@@ -75,31 +76,21 @@ export default function Dashboard() {
   );
 }
 
-/** Before approval: what is left to do, in order. Each step reads the real profile, so it ticks itself off. */
+/** Before approval: what is left to do, in order. Each step opens the exact form it needs. */
 function GetApproved() {
-  const { profile, media = [], me: ids } = useDemo();
-  const mine = media.filter(p => p.owner === 'companion' && p.status !== 'rejected');
-  const posts = mine.filter(p => p.kind === 'post').length;
-  const steps: [label: string, note: string, done: boolean, tab: 'Posts' | 'Edit'][] = [
-    ['Add your profile picture', 'A clear, recent photo of your face', mine.some(p => p.kind === 'avatar') || !!companion(ids.companion)?.photo, 'Posts'],
-    ['Share 3 photos', posts ? `${posts} of 3 added` : 'Fully clothed, in normal settings', posts >= 3, 'Posts'],
-    ['Write your bio', 'What you enjoy, and what you know well', profile.bio.trim().length > 0, 'Edit'],
-    ['Choose activities and rates', 'You keep the full amount for now', Object.keys(profile.rates).length > 0, 'Edit'],
-    ['Set your weekly hours', 'Requests come only inside these hours', profile.availability.some(Boolean), 'Edit'],
-  ];
-  const left = steps.filter(s => !s[2]).length;
+  const { steps, left } = useSteps();
   return (
     <div className="wrap pt-6 pb-8">
       <h1 className="text-display-s">{left ? 'Get your profile approved' : 'Your profile is with our team'}</h1>
       <p className="mt-2 text-ink-2">{left ? `${left === 1 ? 'One step' : `${left} steps`} left. Then our team reviews it, usually within 48 hours.` : 'Everything is in. We usually reply within 48 hours, and your profile then shows in Explore. You can keep editing it.'}</p>
-      <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-paper-3" aria-hidden="true"><div className="h-full origin-left rounded-full bg-teal transition-transform duration-(--dur-long) ease-out" style={{ transform: `scaleX(${(steps.length - left) / steps.length})` }} /></div>
+      <div className="mt-5"><Progress done={steps.length - left} of={steps.length} /></div>
       <ol className="mt-3 divide-y divide-rule">
-        {steps.map(([label, note, done, tab]) => (
-          <li key={label}>
-            <Link href={`/partner/profile?tab=${tab}`} className="-mx-(--gutter) flex min-h-16 items-center gap-3 px-(--gutter) py-3 hover:bg-paper-2 active:bg-paper-2">
-              <span className={`grid size-7 shrink-0 place-items-center rounded-full ${done ? 'bg-success text-accent-ink' : 'ring-2 ring-edge ring-inset'}`}>{done && <Icon name="check" className="pop size-4" />}</span>
-              <span className="min-w-0 flex-1"><span className={`block font-semibold ${done ? 'text-muted' : 'text-ink'}`}>{label}<span className="sr-only">{done ? ', done' : ', to do'}</span></span>{!done && <span className="text-sm text-muted">{note}</span>}</span>
-              {!done && <Icon name="arrow" className="size-4 text-muted" />}
+        {steps.map(s => (
+          <li key={s.label}>
+            <Link href={stepHref(s)} transitionTypes={['nav-forward']} className="-mx-(--gutter) flex min-h-16 items-center gap-3 px-(--gutter) py-3 hover:bg-paper-2 active:bg-paper-2">
+              <span className={`grid size-7 shrink-0 place-items-center rounded-full ${s.done ? 'bg-success text-accent-ink' : 'ring-2 ring-edge ring-inset'}`}>{s.done && <Icon name="check" className="pop size-4" />}</span>
+              <span className="min-w-0 flex-1"><span className={`block font-semibold ${s.done ? 'text-muted' : 'text-ink'}`}>{s.label}<span className="sr-only">{s.done ? ', done' : ', to do'}</span></span>{!s.done && <span className="text-sm text-muted">{s.note}</span>}</span>
+              <Icon name="chevron" className="size-4 text-muted" />
             </Link>
           </li>
         ))}

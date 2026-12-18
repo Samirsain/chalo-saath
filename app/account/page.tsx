@@ -3,10 +3,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Gate } from '@/components/gate';
-import { NewPost, PostGrid, ProfileHead, ProfilePicture } from '@/components/profile';
+import { NEW_TILE, NewPost, OwnHead, PostGrid, ProfilePicture } from '@/components/profile';
 import { Settings } from '@/components/settings';
 import { TabPanel, Tabs } from '@/components/tabs';
-import { Badge, Empty, StatusChip } from '@/components/ui';
+import { Empty, StatusChip } from '@/components/ui';
 import { ACTIVITIES, STATUS_LABEL, companion, customer } from '@/lib/data';
 import { when } from '@/lib/format';
 import { saveBio } from '@/lib/media';
@@ -31,30 +31,17 @@ function Account() {
   const mine = s.bookings.filter(b => b.customerId === s.me.customer).sort((a, b) => b.startAt - a.startAt);
 
   return (
-    <div className="pt-6">
-      <ProfileHead name={me.name} face={<ProfilePicture name={me.name} tint="var(--color-teal)" src={s.photo} pending={pendingFace} own="customer" />}
-        figures={[['Posts', String(posts.filter(p => p.status === 'approved').length)], ['Outings', String(mine.filter(b => b.status === 'completed' || b.status === 'paid_out').length)], ['Rating', me.rating ? me.rating.toFixed(1) : 'New']]}>
-        {editing ? <BioForm onDone={() => setEditing(false)} /> : <p className="mt-1 text-pretty text-ink-2">{s.bio || 'Add a short bio so companions know a little about you.'}</p>}
-        <p className="mt-2 flex flex-wrap gap-1.5">
-          <Badge icon="check">18+ confirmed</Badge>
-          {me.joinedDaysAgo > 0 && <Badge tone="muted">Joined {me.joinedDaysAgo} {me.joinedDaysAgo === 1 ? 'day' : 'days'} ago</Badge>}
-        </p>
-        {!editing && (
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" className="btn-ghost" onClick={() => setEditing(true)}>{s.bio ? 'Edit bio' : 'Add bio'}</button>
-            <NewPost as="customer" count={posts.length} />
-          </div>
+    <div className="pt-5">
+      <OwnHead name={me.name} note={`18+ confirmed, joined ${me.joinedDaysAgo === 0 ? 'today' : `${me.joinedDaysAgo} ${me.joinedDaysAgo === 1 ? 'day' : 'days'} ago`}`} face={<ProfilePicture name={me.name} tint="var(--color-teal)" src={s.photo} pending={pendingFace} own="customer" />}
+        figures={[['outings', String(mine.filter(b => b.status === 'completed' || b.status === 'paid_out').length)], ['posts', String(posts.filter(p => p.status === 'approved').length)], ['rating', me.rating ? me.rating.toFixed(1) : 'No']]}>
+        {editing ? <BioForm onDone={() => setEditing(false)} /> : (
+          <p className="mt-3 text-sm text-pretty text-ink-2">{s.bio || 'Tell companions a little about you.'} <button type="button" className="link -my-3 inline-flex min-h-11 items-center font-semibold" onClick={() => setEditing(true)}>{s.bio ? 'Edit' : 'Add bio'}</button></p>
         )}
-      </ProfileHead>
+      </OwnHead>
 
-      <div className="mt-6"><Tabs tabs={TABS} value={tab} onChange={setTab} label="Your account" /></div>
+      <div className="mt-2"><Tabs tabs={TABS} value={tab} onChange={setTab} label="Your account" /></div>
       <TabPanel key={tab} tab={tab} className={tab === 'Settings' ? '' : 'pt-0.5'}>
-        {tab === 'Posts' && <PostGrid posts={posts} name={me.name} own empty={
-          <div className="px-(--gutter) py-10 text-center">
-            <p className="font-semibold text-ink">No posts yet</p>
-            <p className="mx-auto mt-1 max-w-xs text-sm text-muted">Share a photo from an outing. Fully clothed, in a normal setting. A person checks each one first.</p>
-          </div>
-        } />}
+        {tab === 'Posts' && <PostGrid posts={posts} name={me.name} own lead={<NewPost as="customer" count={posts.length} className={NEW_TILE} />} empty={<p className="text-sm text-muted">Share a photo from an outing. Fully clothed, in a normal setting. A person checks each one first.</p>} />}
 
         {tab === 'Outings' && (mine.length === 0 ? (
           <div className="p-(--gutter)"><Empty icon="calendar" art="/images/outings-empty.webp" title="No outings yet"><Link href="/explore" className="btn-primary mt-3">Find a companion</Link></Empty></div>

@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { supabase } from '@/lib/supabase';
 
 // Public by design: Google ties it to our own web address. Also listed in Supabase > Authentication > Google.
 const CLIENT_ID = '336998335698-dc6fd13dri1tk6mjq2k5bkjq9metg5ci.apps.googleusercontent.com';
@@ -17,10 +16,10 @@ const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map(x => x.toString(16).p
  * Google's own button, on our own page: people see our address on Google's screen, not Supabase's, and no client secret is involved.
  * If Google's script is blocked, a plain button takes the older route through Supabase.
  */
-export function GoogleButton({ onError, onRedirect }: { onError: (text: string) => void; onRedirect: () => void }) {
+export function GoogleButton({ onCredential, onRedirect }: { onCredential: (token: string, nonce: string) => void; onRedirect: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const report = useRef(onError);
-  useEffect(() => { report.current = onError; });
+  const done = useRef(onCredential);
+  useEffect(() => { done.current = onCredential; });
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
@@ -34,11 +33,7 @@ export function GoogleButton({ onError, onRedirect }: { onError: (text: string) 
       const { id } = (window as unknown as { google: Google }).google.accounts;
       id.initialize({
         client_id: CLIENT_ID, nonce: hashed,
-        callback: async ({ credential }: { credential: string }) => {
-          report.current('');
-          const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
-          if (error) report.current('Google sign-in didn’t finish. Please try again.');
-        },
+        callback: ({ credential }: { credential: string }) => done.current(credential, nonce),
       });
       id.renderButton(box.current, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: Math.min(400, box.current.clientWidth) });
     })().catch(() => { if (!gone) setBlocked(true); });
