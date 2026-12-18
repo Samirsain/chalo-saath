@@ -1,7 +1,8 @@
-// The public companion directory, read on the server for Home, Explore, profiles and booking.
-// Only live (approved) companions come back: Row Level Security hides the rest from the anon key.
+// The companion directory, read in the browser with the signed-in person's access (migration 0014 closes it to visitors).
+// Only live (approved) companions come back: Row Level Security hides the rest.
 import { COMPANIONS, type Companion } from './data';
 import { supabase } from './supabase';
+import { seed } from './use-load';
 
 type Row = Record<string, unknown>;
 // Never '*': full names and dates of birth are private (migration 0013).
@@ -25,26 +26,28 @@ async function read<T extends { error: unknown }>(ask: (signal: AbortSignal) => 
     if (!r.error) return r;
     await new Promise(done => setTimeout(done, wait));
   }
-  // The signal matters: without one, React answers a repeated request from memory with the same failure.
   return ask(AbortSignal.timeout(5000));
 }
 
-// A read that still fails throws, so the last good page stays cached and nobody sees "no companions" because of a network blip.
+/** Everyone taking bookings. A read that still fails throws, so nobody sees "no companions" because of a network blip. */
 export async function getCompanions(): Promise<Companion[]> {
   if (review) return COMPANIONS;
   const { data, error } = await read(signal => supabase.from('companions').select(COMPANION_COLS).eq('live', true).eq('online', true).order('rating', { ascending: false, nullsFirst: false }).abortSignal(signal));
   if (error) throw new Error(`Directory: ${error.message}`);
   // A companion needs at least one activity with a price to be bookable.
-  return ((data ?? []) as Row[]).map(toCompanion).filter(c => Object.keys(c.activities).length > 0);
+  const list = ((data ?? []) as Row[]).map(toCompanion).filter(c => Object.keys(c.activities).length > 0);
+  for (const c of list) seed(c.id, c); // a profile opens at once with what the list knows, then adds its posts
+  return list;
 }
 
-export async function getCompanion(id: string): Promise<Companion | undefined> {
-  if (review) return COMPANIONS.find(c => c.id === id);
+/** One live companion with their approved posts, or null when there is none. */
+export async function getCompanion(id: string): Promise<Companion | null> {
+  if (review) return COMPANIONS.find(c => c.id === id) ?? null;
   const [{ data, error }, { data: posts }] = await Promise.all([
     read(signal => supabase.from('companions').select(COMPANION_COLS).eq('id', id).eq('live', true).abortSignal(signal).maybeSingle()),
     supabase.from('media').select('url, caption, created_at').eq('owner_kind', 'companion').eq('owner_id', id).eq('kind', 'post').eq('status', 'approved').order('created_at', { ascending: false }),
   ]);
   if (error) throw new Error(`Directory: ${error.message}`);
-  if (!data) return undefined;
+  if (!data) return null;
   return { ...toCompanion(data), posts: ((posts ?? []) as Row[]).map(p => ({ url: p.url as string, caption: (p.caption as string) ?? null, at: Date.parse(String(p.created_at)) })) };
 }

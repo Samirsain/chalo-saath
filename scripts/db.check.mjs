@@ -15,11 +15,15 @@ const as = async (uid, sql, args = []) => {
 // The exact column lists the app asks for, so a missing grant fails here first.
 const COMPANION_COLS = readFileSync('lib/directory.ts', 'utf8').match(/COMPANION_COLS = '([^']+)'/)[1];
 const CUSTOMER_COLS = readFileSync('lib/live.ts', 'utf8').match(/CUSTOMER_COLS = '([^']+)'/)[1];
+const visitor = async sql => {
+  try { await c.query('savepoint v; set local role anon'); const r = await c.query(sql); await c.query('reset role; release savepoint v'); return r.rows; }
+  catch (e) { await c.query('rollback to savepoint v; reset role'); return { error: e.message }; }
+};
 const ok = (name, pass, got) => console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${pass ? '' : '  got: ' + JSON.stringify(got)}`);
 try {
   await c.query(`begin; set local lock_timeout = '5s'`);
   // The newest migrations run here too (they are safe to repeat), so they are tested before anyone applies them.
-  for (const f of ['0012_companion_flow', '0013_private_columns']) await c.query(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+  for (const f of ['0014_directory_needs_login']) await c.query(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   await c.query(`insert into auth.users (id, email, aud, role) values ($1, 't1@test.invalid', 'authenticated', 'authenticated'), ($2, 't2@test.invalid', 'authenticated', 'authenticated')`, [U1, U2]);
   await c.query(`insert into customers (id, user_id, name, dob, city) values ('u-test1', $1, 'Test Customer', '1998-04-02', 'jaipur')`, [U1]);
   await c.query(`insert into companions (id, user_id, name, city, live, dob, activities) values ('c-test2', $1, 'Test Companion', 'jaipur', true, '1999-01-15', '{"walk": 400}')`, [U2]);
@@ -76,6 +80,8 @@ try {
   ok('a companion’s full name and date of birth are private', !!r.error, r);
   r = await as(U2, `select dob from customers where id = 'u-test1'`);
   ok('a customer’s date of birth is private', !!r.error, r);
+  for (const [what, sql] of [['companions', `select first_name from companions`], ['photos', `select url from media`], ['customers', `select first_name from customers`], ['bookings', `select id from bookings`], ['messages', `select body from messages`]])
+    ok(`a visitor without a login cannot read ${what}`, !!(await visitor(sql)).error, await visitor(sql));
   r = await as(U1, `select ${COMPANION_COLS} from companions where id = 'c-test2'`);
   ok('the columns the app reads for companions are allowed', r[0]?.first_name === 'Test', r);
   r = await as(U1, `select ${CUSTOMER_COLS} from customers where user_id = $1`, [U1]);

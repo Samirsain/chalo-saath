@@ -30,7 +30,7 @@ async function db() {
   return client;
 }
 const id = (f: FormData) => String(f.get('id') ?? '');
-const done = () => { revalidatePath('/admin'); revalidatePath('/explore'); revalidatePath('/'); };
+const done = () => revalidatePath('/admin');
 
 export async function setCompanionLive(form: FormData) {
   await (await db()).from('companions').update({ live: form.get('live') === 'true' }).eq('id', id(form));

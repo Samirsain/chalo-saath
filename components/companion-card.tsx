@@ -6,12 +6,12 @@ import { Avatar, Stars } from './ui';
 
 /** One companion as a list row: who, the activity and its price, the rating. Lists divide rows with hairlines. */
 // Links forward, so the face slides into place on the profile.
-export function CompanionCard({ c, focus, cover }: { c: Companion; focus?: ActivityKey; cover?: string }) {
+export function CompanionCard({ c, focus }: { c: Companion; focus?: ActivityKey }) {
   const acts = Object.entries(c.activities) as [ActivityKey, number][];
   const [lead, rate] = acts.find(([k]) => k === focus) ?? acts[0];
   return (
     <Link href={`/c/${c.id}`} transitionTypes={['nav-forward']} className="active:bg-paper-2 -mx-(--gutter) flex items-center gap-3 px-(--gutter) py-3.5 transition-colors duration-(--dur-micro) hover:bg-paper-2">
-      <Avatar name={c.name} tint={c.tint} size="size-12" src={c.photo ?? cover} face={c.id} />
+      <Avatar name={c.name} tint={c.tint} size="size-12" src={c.photo} face={c.id} />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1 font-semibold text-ink">
           {c.name}

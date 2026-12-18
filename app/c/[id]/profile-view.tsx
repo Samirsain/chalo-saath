@@ -1,29 +1,39 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
+import { WithCompanion } from '@/components/companion-loader';
+import { Gate } from '@/components/gate';
 import { Icon } from '@/components/icons';
 import { PostGrid, ProfileHead, ProfilePicture } from '@/components/profile';
 import { TabPanel, Tabs } from '@/components/tabs';
 import { Badge, RuleNote, VerifiedBadges } from '@/components/ui';
 import { ACTIVITIES, CITIES, type ActivityKey, type Companion } from '@/lib/data';
 import { inr } from '@/lib/format';
-import type { Photo } from '@/lib/photos';
 import { fmtHour } from '@/lib/rules';
-import { useDemo, useNow } from '@/lib/store';
-import { AskQuestion } from './parts';
+import { useDemo } from '@/lib/store';
+import { AskQuestion, BookBar } from './parts';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const TABS = ['About', 'Posts', 'Reviews'] as const;
 
+export function ProfileScreen({ id }: { id: string }) {
+  return (
+    <Gate next={`/c/${id}`}><WithCompanion id={id}>{c => (
+      <div className="pb-10">
+        <ProfileView c={c} />
+        <BookBar id={c.id} name={c.name} from={Math.min(...Object.values(c.activities))} paused={c.paused} />
+      </div>
+    )}</WithCompanion></Gate>
+  );
+}
+
 /** A companion's profile, app style: photo, figures and bio, then prices and hours, posts and reviews. */
-export function ProfileView({ c, photos }: { c: Companion; photos: Photo[] }) {
+function ProfileView({ c }: { c: Companion }) {
   const { me } = useDemo();
   const mine = me.companion === c.id;
-  const now = useNow();
   const [tab, setTab] = useState<(typeof TABS)[number]>('About');
   const acts = Object.entries(c.activities) as [ActivityKey, number][];
-  // Approved posts from the database; the local design review shows the sample photos instead.
-  const all = c.posts ?? photos.map((p, i) => ({ url: p.src, caption: null, at: now - i * 864e5 }));
+  const all = c.posts ?? [];
 
   return (
     <div className="pt-2">

@@ -1,13 +1,9 @@
-import { notFound } from 'next/navigation';
-import { getCompanion } from '@/lib/directory';
 import { BookFlow } from './book-flow';
 
 export const metadata = { title: 'Book an outing' };
-export const revalidate = 60;
-export const generateStaticParams = () => []; // built on the first visit, then served ready-made and refreshed every minute
+// Only an empty shell is prebuilt: the companion loads in the browser, with the signed-in person's access.
+export const generateStaticParams = () => [];
 
-export default async function Book({ params }: PageProps<'/book/[companionId]'>) {
-  const c = await getCompanion((await params).companionId);
-  if (!c) notFound();
-  return <BookFlow c={c} />;
+export default async function Page({ params }: PageProps<'/book/[companionId]'>) {
+  return <BookFlow id={(await params).companionId} />;
 }
