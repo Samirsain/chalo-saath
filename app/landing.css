@@ -1,6 +1,6 @@
 /* The landing page only: its scale, its full-width frame and its motion. Everything here is off when the page isn't showing. */
 /* The headings' face. One weight covers all, so nothing is faked bold. Demo version, for personal use only: buy the licence from Krismagraph before this is a business. Falls back to Plus Jakarta Sans. */
-@font-face { font-family: "Orange Avenue"; src: url("/fonts/orange-avenue.otf") format("opentype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Orange Avenue"; src: url("/fonts/orange-avenue.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 body:has([data-landing]) {
   --color-paper: #fbf6f0; /* the sky in the hero art, so the picture has no visible box */
   --container: 75rem;
@@ -49,12 +49,12 @@ body:has([data-landing]) .site-header, .dock { background: color-mix(in oklab, v
 .step-num { background: var(--color-marigold); color: var(--color-ink); transform: scale(1.06); transition: background-color 400ms, color 400ms, box-shadow 400ms, transform 600ms var(--ease-spring); }
 [data-off] > .step-num { background: var(--color-paper); color: var(--color-muted); box-shadow: inset 0 0 0 2px var(--color-rule); transform: none; }
 
-/* Questions: the answer opens by height. Closing is quicker than opening. */
+/* Questions: the answer opens by height. Closing is quicker than opening. A closed answer isn't drawn, so the 83 KB font file that holds only its ₹ loads when it opens, not with the page. */
 .answer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--ease-out); }
-.answer > div { overflow: hidden; opacity: 0; transition: opacity 160ms; }
+.answer > div { overflow: hidden; opacity: 0; content-visibility: hidden; transition: opacity 160ms, content-visibility 320ms allow-discrete; }
 .answer[data-open] { grid-template-rows: 1fr; transition: grid-template-rows 500ms var(--ease-soft); }
-.answer[data-open] > div { opacity: 1; transition: opacity 360ms 60ms ease-out; }
-@media (scripting: none) { .answer { grid-template-rows: 1fr; } .answer > div { opacity: 1; } }
+.answer[data-open] > div { opacity: 1; content-visibility: visible; transition: opacity 360ms 60ms ease-out, content-visibility 500ms allow-discrete; }
+@media (scripting: none) { .answer { grid-template-rows: 1fr; } .answer > div { opacity: 1; content-visibility: visible; } }
 
 /* Waiting to scroll into view. Only script sets this, and only on things below the fold (components/landing.tsx). */
 [data-rv="wait"] { opacity: 0; }

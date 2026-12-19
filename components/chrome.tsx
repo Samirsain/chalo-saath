@@ -4,8 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { lapsed } from '@/lib/rules';
 import { setLocal, useDemo, useNow } from '@/lib/store';
-import { goGuest, goLive } from '@/lib/live';
-import { landing, supabase } from '@/lib/supabase';
+import { landing } from '@/lib/arrival';
 import { Icon, type IconName } from './icons';
 import { Logo } from './ui';
 
@@ -18,11 +17,26 @@ export function SiteHeader() {
   // One place notices the session, wherever a sign-in or confirm link lands: load the real account, or show a signed-out app.
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_REVIEW_DEMO) return; // local design review only: keep the sample data, skip Supabase
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) goGuest();
-      else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) setTimeout(() => void goLive(), 0); // outside the auth callback, as supabase-js asks
-    });
-    return () => data.subscription.unsubscribe();
+    let stop = () => {}, gone = false;
+    const listen = async () => {
+      try {
+        const [{ supabase }, { goGuest, goLive }] = await Promise.all([import('@/lib/supabase'), import('@/lib/live')]);
+        if (gone) return;
+        const { data } = supabase.auth.onAuthStateChange((event, session) => {
+          if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) goGuest();
+          else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) setTimeout(() => void goLive(), 0); // outside the auth callback, as supabase-js asks
+        });
+        stop = () => data.subscription.unsubscribe();
+      } catch { setLocal({ loadError: true }); }
+    };
+    // A visitor who has just landed doesn't need the Supabase client yet: it comes with their first scroll, tap or key, or after 8 seconds. Everywhere else, and for sign-in links, it starts at once.
+    if (location.pathname !== '/' || landing.fromLink) { void listen(); return () => { gone = true; stop(); }; }
+    const signs = ['scroll', 'pointerdown', 'keydown', 'click'];
+    const begin = () => { drop(); void listen(); };
+    const timer = setTimeout(begin, 8000);
+    const drop = () => { clearTimeout(timer); signs.forEach(t => removeEventListener(t, begin, true)); };
+    signs.forEach(t => addEventListener(t, begin, { capture: true, passive: true }));
+    return () => { gone = true; drop(); stop(); };
   }, []);
   // An email link can land on any page. If it failed, or the sign-up isn't finished, the sign-in screen takes over from there.
   const resume = path !== '/signin' && landing.fromLink && (!!landing.error || needsAccount);
@@ -35,13 +49,13 @@ export function SiteHeader() {
   return (
     <header style={{ viewTransitionName: 'app-header' }} className="site-header sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
       <div className={`mx-auto flex max-w-(--container) items-center justify-between gap-4 px-(--gutter) ${onLanding ? 'h-16' : 'h-14'}`}>
-        <Logo size={32} href={signedIn ? home : '/'} />
+        <Logo size={32} href={signedIn ? home : '/'} prefetch={onLanding ? false : undefined} />
         {onLanding && (
           <nav className="ml-auto hidden gap-2 wide:flex" aria-label="On this page">
             {SECTIONS.map(([label, href]) => <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full px-3 text-[0.9375rem] font-medium text-ink-2 transition-colors duration-(--dur-micro) hover:text-teal-700">{label}</a>)}
           </nav>
         )}
-        {(onLanding || ready) && !signedIn && <Link href="/signin" className="btn-primary min-h-10 px-4">{needsAccount ? 'Finish sign-up' : 'Sign in'}</Link>}
+        {(onLanding || ready) && !signedIn && <Link href="/signin" prefetch={onLanding ? false : null} className="btn-primary min-h-10 px-4">{needsAccount ? 'Finish sign-up' : 'Sign in'}</Link>}
       </div>
       {syncError && (
         <p role="alert" className="enter flex items-center justify-between gap-3 bg-error-50 px-(--gutter) py-2 text-sm text-error-700">

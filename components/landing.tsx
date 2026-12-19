@@ -62,7 +62,7 @@ export function ScrollMotion({ href, label }: { href: string; label: string }) {
 
   return (
     <div inert={!dock} className={`dock fixed inset-x-0 bottom-0 z-(--z-sticky) border-t border-rule px-(--gutter) pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] transition-transform duration-500 ease-soft wide:hidden ${dock ? '' : 'translate-y-[110%]'}`}>
-      <Link href={href} className="btn-primary min-h-13 w-full">{label}</Link>
+      <Link href={href} prefetch={dock ? null : false} className="btn-primary min-h-13 w-full">{label}</Link>
     </div>
   );
 }

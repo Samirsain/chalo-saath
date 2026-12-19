@@ -4,9 +4,9 @@ import { ViewTransition } from 'react';
 import { Icon, type IconName } from './icons';
 import { STATUS_LABEL, type Status } from '@/lib/data';
 
-export function Logo({ size = 36, onDark = false, href = '/' }: { size?: number; onDark?: boolean; href?: string }) {
+export function Logo({ size = 36, onDark = false, href = '/', prefetch }: { size?: number; onDark?: boolean; href?: string; prefetch?: false }) {
   return (
-    <Link href={href} className="flex items-center gap-2 rounded-md" aria-label="Chalo Saath home">
+    <Link href={href} prefetch={prefetch} className="flex items-center gap-2 rounded-md" aria-label="Chalo Saath home">
       <Image src="/brand/logo-mark.svg" alt="" width={Math.round(size * 0.75)} height={size} />
       <span className="font-display text-xl font-bold tracking-tight">
         <span className={onDark ? 'text-accent-ink' : 'text-teal'}>chalo</span> <span className="text-marigold">saath</span>

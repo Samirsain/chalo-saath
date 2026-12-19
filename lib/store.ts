@@ -2,7 +2,6 @@
 // One state object for every screen. lib/live.ts fills it from Supabase and update() sends changes back.
 import { useSyncExternalStore } from 'react';
 import { guestState, seedState, type State } from './data';
-import { push } from './live';
 
 const KEY = 'chalo-saath-demo-v1';
 // Only the local design review (NEXT_PUBLIC_REVIEW_DEMO) uses the sample data and keeps it in localStorage.
@@ -50,7 +49,8 @@ export function update(fn: (s: State) => Partial<State>): Promise<boolean> {
   if (state.live) {
     // The database writes the notices; drop the local copies screens add so they don't show twice.
     state = { ...state, messages: state.messages.filter(m => m.from !== 'system' || prev.messages.includes(m)) };
-    saved = push(prev, state).catch(() => { setLocal({ syncError: 'Couldn’t save that. Check your connection and try again.' }); return false; });
+    const next = state;
+    saved = import('./live').then(m => m.push(prev, next)).catch(() => { setLocal({ syncError: 'Couldn’t save that. Check your connection and try again.' }); return false; });
   } else if (review) localStorage.setItem(KEY, JSON.stringify(state));
   listeners.forEach(l => l());
   return saved;

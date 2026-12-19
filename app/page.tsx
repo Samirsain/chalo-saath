@@ -51,8 +51,9 @@ export default function Home() {
           <h1 className="text-display">Good company for the places you want to go</h1>
           <p className="lead mt-4 max-w-[34ch] text-ink-2 wide:mt-7">Reviewed companions, public places, clear prices. Now in Jaipur.</p>
           <div id="hero-ways" className="mt-7 flex flex-wrap gap-3 wide:mt-9">
-            <Link href={FIND} className="btn-primary min-h-13 flex-[1_1_220px] px-7 wide:flex-none">Find a companion</Link>
-            <Link href="/signin?next=/partner" className="btn-ghost min-h-13 flex-[1_1_220px] px-7 wide:flex-none">Become a companion</Link>
+            {/* Not fetched ahead: the sign-in screen brings the whole Supabase client, which would slow the first paint. The links further down fetch it once you scroll. */}
+            <Link href={FIND} prefetch={false} className="btn-primary min-h-13 flex-[1_1_220px] px-7 wide:flex-none">Find a companion</Link>
+            <Link href="/signin?next=/partner" prefetch={false} className="btn-ghost min-h-13 flex-[1_1_220px] px-7 wide:flex-none">Become a companion</Link>
           </div>
         </div>
         <div className="hero-stage"><HeroArt /></div>
