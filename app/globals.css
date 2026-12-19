@@ -8,6 +8,7 @@
 /* Hallmark · dropped 18+ · the minimal app home keeps the four promise titles; the Safety screen states every promise line in full */
 /* Hallmark · dropped /admin, Reset demo, the View as links · the owner removed the prototype bar from the top of the app; Admin opens at /admin, Companion from the footer */
 /* Hallmark · flat solid surfaces: the owner removed the liquid glass (2026-12-17); buttons are solid fills, fields solid surface */
+/* Landing page redesign (2026-12-19, from the owner's handoff): / alone is a full-width page with its own scale and motion in app/landing.css; the app and info screens keep the phone column. The links block above the footer is gone, as the footer has the same links. */
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css" layer(base);

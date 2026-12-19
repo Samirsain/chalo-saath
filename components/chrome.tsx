@@ -31,11 +31,17 @@ export function SiteHeader() {
   const enter = path === '/' && ready && signedIn;
   useEffect(() => { if (enter) router.replace(home); }, [enter, home, router]);
   if (path === '/signin') return null;
+  const onLanding = path === '/';
   return (
-    <header style={{ viewTransitionName: 'app-header' }} className="sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
-      <div className="flex h-14 items-center justify-between gap-4 px-(--gutter)">
+    <header style={{ viewTransitionName: 'app-header' }} className="site-header sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
+      <div className={`mx-auto flex max-w-(--container) items-center justify-between gap-4 px-(--gutter) ${onLanding ? 'h-16' : 'h-14'}`}>
         <Logo size={32} href={signedIn ? home : '/'} />
-        {ready && !signedIn && <Link href="/signin" className="btn-primary min-h-10 px-4">{needsAccount ? 'Finish sign-up' : 'Sign in'}</Link>}
+        {onLanding && (
+          <nav className="ml-auto hidden gap-2 wide:flex" aria-label="On this page">
+            {SECTIONS.map(([label, href]) => <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full px-3 text-[0.9375rem] font-medium text-ink-2 transition-colors duration-(--dur-micro) hover:text-teal-700">{label}</a>)}
+          </nav>
+        )}
+        {(onLanding || ready) && !signedIn && <Link href="/signin" className="btn-primary min-h-10 px-4">{needsAccount ? 'Finish sign-up' : 'Sign in'}</Link>}
       </div>
       {syncError && (
         <p role="alert" className="enter flex items-center justify-between gap-3 bg-error-50 px-(--gutter) py-2 text-sm text-error-700">
@@ -45,6 +51,9 @@ export function SiteHeader() {
     </header>
   );
 }
+
+/** The landing page's own sections, on wide screens. */
+const SECTIONS = [['How it works', '#how'], ['Safety', '#safety'], ['Questions', '#questions']];
 
 type Tab = { href: string; label: string; icon: IconName; badge?: number; match?: (p: string) => boolean };
 

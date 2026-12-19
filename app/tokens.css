@@ -8,6 +8,8 @@
   --text-lead: 1.0625rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.103, 1.085 30.4%, 1.032 35.1%, 1.005 39.1%, 0.993 42.4%, 0.987 46.7%, 0.997 59.2%, 1.001 73.4%, 1);
+  --ease-soft: linear(0, 0.06, 0.22 6%, 0.5 13%, 0.77 21%, 0.93 30%, 1.01 40%, 1.02 48%, 1.005 62%, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   /* Brand: teal and marigold sampled from the owner's logo. Paper is the hero art's own cream, so the art bleeds into the page. */
@@ -25,6 +27,7 @@
   --color-teal-100: oklch(91% 0.035 182);
   --color-teal-700: oklch(45.5% 0.085 183);
   --color-deep: oklch(38.6% 0.059 188.4);
+  --color-band: oklch(31.8% 0.05 186); /* the landing page's one dark section */
   --color-marigold: oklch(72.3% 0.1636 63.6);
   --color-marigold-50: oklch(96% 0.03 75);
   --color-marigold-ink: oklch(49% 0.11 66);
@@ -49,6 +52,8 @@
   --radius-card: 12px;
   --radius-pill: 999px;
   --shadow-card: none;
+  --shadow-tile: 0 1px 2px oklch(23% 0.03 190 / 0.04), 0 10px 30px oklch(23% 0.03 190 / 0.07);
+  --breakpoint-wide: 56.25rem; /* landing page only: the app stays a phone-width column */
   --tracking-display: -0.015em;
 }
 :root {
