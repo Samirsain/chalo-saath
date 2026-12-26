@@ -1,27 +1,28 @@
 @theme static {
   /* App scale (Hallmark app screens): fixed steps at a 1.2 ratio from a 16px body; no vw, the app is a phone-width column */
   --text-md: 1rem;
-  --text-display-s: 1.625rem;
+  --text-display-s: 2rem;
   --text-display: 1.875rem;
-  --text-section: 1.375rem;
+  --text-section: 1.5rem;
   --text-title: 1.125rem;
   --text-lead: 1.0625rem;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* leaves gently, lands softly: the curve phone sheets use */
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.103, 1.085 30.4%, 1.032 35.1%, 1.005 39.1%, 0.993 42.4%, 0.987 46.7%, 0.997 59.2%, 1.001 73.4%, 1);
   --ease-soft: linear(0, 0.06, 0.22 6%, 0.5 13%, 0.77 21%, 0.93 30%, 1.01 40%, 1.02 48%, 1.005 62%, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* Brand: teal and marigold sampled from the owner's logo. Paper is the hero art's own cream, so the art bleeds into the page. */
-  --color-paper: oklch(97.2% 0.0118 59.6);
-  --color-paper-2: oklch(94.6% 0.018 66);
-  --color-paper-3: oklch(91.4% 0.022 70);
-  --color-surface: oklch(99.2% 0.005 70);
-  --color-ink: oklch(23% 0.03 190);
-  --color-ink-2: oklch(34% 0.025 190);
-  --color-muted: oklch(48% 0.022 190);
-  --color-rule: oklch(89% 0.02 72);
-  --color-edge: oklch(60% 0.02 190);
+  /* Brand: teal and marigold sampled from the owner's logo, on a cool grey page with white cards.
+     One meaning each: deep teal = chosen, teal = the next step, marigold = a place or a star. The landing page keeps its cream (landing.css). */
+  --color-paper: oklch(96.4% 0.004 190);
+  --color-paper-2: oklch(92.8% 0.007 190);
+  --color-paper-3: oklch(89.5% 0.009 190);
+  --color-surface: oklch(100% 0 0);
+  --color-ink: oklch(21% 0.02 190);
+  --color-ink-2: oklch(35% 0.018 190);
+  --color-muted: oklch(47% 0.016 190);
+  --color-rule: oklch(92% 0.006 190);
+  --color-edge: oklch(63% 0.014 190);
   --color-teal: oklch(53% 0.0941 182.3);
   --color-teal-50: oklch(95.6% 0.02 182);
   --color-teal-100: oklch(91% 0.035 182);
@@ -45,16 +46,19 @@
   --color-cream-2: oklch(97.5% 0.0154 67.6);
   --color-cream-3: oklch(97.6% 0.013 71.3);
 
-  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-wordmark: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-body);
   --font-outlier: var(--font-body);
-  --radius-card: 12px;
+  --radius-card: 22px;
   --radius-pill: 999px;
   --shadow-card: none;
   --shadow-tile: 0 1px 2px oklch(23% 0.03 190 / 0.04), 0 10px 30px oklch(23% 0.03 190 / 0.07);
+  --shadow-float: 0 1px 2px oklch(21% 0.02 190 / 0.06), 0 12px 36px oklch(21% 0.02 190 / 0.14); /* what floats above the page: the tab bar, the bottom bar */
+  --shadow-thumb: 0 1px 1px oklch(21% 0.02 190 / 0.05), 0 2px 8px oklch(21% 0.02 190 / 0.1);
   --breakpoint-wide: 56.25rem; /* landing page only: the app stays a phone-width column */
-  --tracking-display: -0.015em;
+  --tracking-display: -0.026em;
 }
 :root {
   --space-3xs: 2px;
@@ -69,7 +73,7 @@
   --space-4xl: 144px;
   --dur-micro: 120ms;
   --dur-short: 220ms;
-  --dur-long: 420ms;
+  --dur-long: 460ms;
   --container: 30rem;
   --gutter: 16px;
   --gap-columns: 12px;
@@ -85,6 +89,7 @@
   --z-toast: 500;
   --z-tooltip: 600;
   --rule-hair: 1px;
-  --tabbar: 4rem;
+  --tabbar: 5.5rem;
+  --stage: clamp(24.5rem, 60svh, 29rem); /* the drawn city at the top of Explore */
   --display-weight: 700;
 }

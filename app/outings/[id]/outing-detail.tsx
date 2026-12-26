@@ -6,9 +6,10 @@ import { useState } from 'react';
 import { Icon } from '@/components/icons';
 import { Chat, ReportForm, ShareLocation, SosButton } from '@/components/outing';
 import { PlaceCard } from '@/components/place';
+import { BACK, Scene, SHEET } from '@/components/scene';
 import { Avatar, Empty, RuleNote, StatusChip } from '@/components/ui';
 import { ACTIVITIES, companion, customer, placeLine, placeOf, type Booking, type Status } from '@/lib/data';
-import { hoursLabel, inr, span, when } from '@/lib/format';
+import { dayWord, hoursLabel, inr, timeOf, when } from '@/lib/format';
 import { ACCEPT_WINDOW_H, lapsed, price, refundPercent } from '@/lib/rules';
 import { startOuting } from '@/lib/live';
 import { uid, update, useDemo, useNow } from '@/lib/store';
@@ -33,7 +34,7 @@ export function OutingDetail({ id }: { id: string }) {
   const [reporting, setReporting] = useState(false);
   if (!b) return <div className="wrap py-16"><Empty icon="calendar" title="Outing not found">It may belong to another account. <Link className="link" href={me.customer ? '/outings' : '/partner'}>See your outings</Link></Empty></div>;
 
-  const c = companion(b.companionId) ?? { name: 'Companion', tint: 'var(--color-teal)', photo: undefined };
+  const c = companion(b.companionId) ?? { name: 'Companion', tint: 'var(--color-teal)', photo: undefined, city: undefined };
   const cu = customer(b.customerId);
   const v = placeOf(b);
   const other = side === 'customer' ? c.name : cu.name;
@@ -45,17 +46,20 @@ export function OutingDetail({ id }: { id: string }) {
   const stepIdx = expired ? -1 : STEPS.findIndex(([s]) => s === b.status || (b.status === 'paid_out' && s === 'completed'));
 
   return (
-    <div className={`pt-3 ${b.status === 'checked_in' ? 'pb-28' : 'pb-6'}`}>
-      {/* Who, when and where, then where the outing stands */}
-      <header className="px-(--gutter)">
-        <Link href={side === 'customer' ? '/outings' : '/partner'} transitionTypes={['nav-back']} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal">
+    <div className={`${b.status === 'checked_in' ? 'pb-28' : 'pb-6'}`}>
+      {/* When, who and where, then where the outing stands */}
+      <Scene city={c.city} k={b.activity} thing className="h-68">
+        <Link href={side === 'customer' ? '/outings' : '/partner'} transitionTypes={['nav-back']} className={BACK}>
           <Icon name="arrow" className="size-4 rotate-180" />{side === 'customer' ? 'My outings' : 'Dashboard'}
         </Link>
-        <div className="mt-2 flex items-start gap-3">
+        <p className="absolute top-16 left-(--gutter) text-ink"><span className="block font-display text-display-s leading-tight font-bold tracking-display">{dayWord(b.startAt, now)}</span><span className="font-semibold">{timeOf(b.startAt)} to {timeOf(endAt)}</span></p>
+      </Scene>
+      <header className={`${SHEET} px-(--gutter) pt-5`}>
+        <div className="flex items-center gap-3">
           <Avatar name={other} tint={side === 'customer' ? c.tint : 'var(--color-deep)'} src={side === 'customer' ? c.photo : cu.photo} size="size-14" face={side === 'customer' ? b.companionId : undefined} />
           <div className="min-w-0 flex-1">
             <h1 className="text-section leading-tight">{ACTIVITIES[b.activity].label} with {other}</h1>
-            <p className="mt-1 text-sm text-muted">{span(b.startAt, b.hours)}<br />{placeLine(v)}</p>
+            <p className="mt-1 text-sm text-muted">{when(b.startAt).split(',')[0]}, {placeLine(v)}</p>
           </div>
         </div>
         {stepIdx >= 0 ? (
@@ -74,7 +78,7 @@ export function OutingDetail({ id }: { id: string }) {
       <StatePanel key={b.status} expired={expired} b={b} side={side} other={other} endAt={endAt} net={p.net} />
 
       {(live || (b.status === 'requested' && !expired)) && (
-        <section className="border-t border-rule px-(--gutter) py-5" aria-labelledby="place">
+        <section className="px-(--gutter) pt-6" aria-labelledby="place">
           <h2 id="place" className="mb-3 text-title">Meeting place</h2>
           <PlaceCard b={b} />
         </section>
@@ -82,7 +86,7 @@ export function OutingDetail({ id }: { id: string }) {
 
       <Chat bookingId={b.id} me={side} otherName={other} open={chatOpen} onReport={() => setReporting(true)} docked={b.status !== 'checked_in'} />
 
-      <section className="border-t border-rule px-(--gutter) py-5" aria-labelledby="details">
+      <section className="card mx-(--gutter) my-3 p-4" aria-labelledby="details">
         <h2 id="details" className="text-title">Details</h2>
         <dl className="mt-2 divide-y divide-rule text-sm">
           <Row k="Place" v={v.name} />
@@ -270,7 +274,7 @@ function RateArt() {
 
 function Panel({ icon, title, tone = 'teal', children }: { icon: Parameters<typeof Icon>[0]['name']; title: string; tone?: 'teal' | 'sos'; children: React.ReactNode }) {
   return (
-    <section className="enter mt-5 space-y-3 border-t border-rule px-(--gutter) py-5">
+    <section className="enter card mx-(--gutter) mt-5 space-y-3 p-4">
       <h2 className="flex items-center gap-2 text-title">
         <Icon name={icon} className={`size-5 shrink-0 ${tone === 'sos' ? 'text-error' : 'text-teal'}`} />{title}
       </h2>

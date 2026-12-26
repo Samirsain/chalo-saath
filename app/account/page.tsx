@@ -1,9 +1,9 @@
 'use client';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Gate } from '@/components/gate';
-import { NEW_TILE, NewPost, OwnHead, PostGrid, ProfilePicture } from '@/components/profile';
+import { NEW_TILE, NewPost, PostGrid, ProfileHead, ProfilePicture } from '@/components/profile';
+import { ThingTile } from '@/components/scene';
 import { Settings } from '@/components/settings';
 import { TabPanel, Tabs } from '@/components/tabs';
 import { Empty, StatusChip } from '@/components/ui';
@@ -31,30 +31,29 @@ function Account() {
   const mine = s.bookings.filter(b => b.customerId === s.me.customer).sort((a, b) => b.startAt - a.startAt);
 
   return (
-    <div className="pt-5">
-      <OwnHead name={me.name} note={`18+ confirmed, joined ${me.joinedDaysAgo === 0 ? 'today' : `${me.joinedDaysAgo} ${me.joinedDaysAgo === 1 ? 'day' : 'days'} ago`}`} face={<ProfilePicture name={me.name} tint="var(--color-teal)" src={s.photo} pending={pendingFace} own="customer" />}
-        figures={[['outings', String(mine.filter(b => b.status === 'completed' || b.status === 'paid_out').length)], ['posts', String(posts.filter(p => p.status === 'approved').length)], ['rating', me.rating ? me.rating.toFixed(1) : 'No']]}>
+    <div>
+      <ProfileHead name={me.name} city={s.city} note={`18+ confirmed, joined ${me.joinedDaysAgo === 0 ? 'today' : `${me.joinedDaysAgo} ${me.joinedDaysAgo === 1 ? 'day' : 'days'} ago`}`} face={<ProfilePicture name={me.name} tint="var(--color-teal)" src={s.photo} pending={pendingFace} own="customer" />}
+        figures={[['Outings', String(mine.filter(b => b.status === 'completed' || b.status === 'paid_out').length)], ['Posts', String(posts.filter(p => p.status === 'approved').length)], ['Rating', me.rating ? me.rating.toFixed(1) : 'New']]}>
         {editing ? <BioForm onDone={() => setEditing(false)} /> : (
-          <p className="mt-3 text-sm text-pretty text-ink-2">{s.bio || 'Tell companions a little about you.'} <button type="button" className="link -my-3 inline-flex min-h-11 items-center font-semibold" onClick={() => setEditing(true)}>{s.bio ? 'Edit' : 'Add bio'}</button></p>
+          <p className="mt-2 text-sm text-pretty text-ink-2">{s.bio || 'Tell companions a little about you.'} <button type="button" className="link -my-3 inline-flex min-h-11 items-center font-semibold" onClick={() => setEditing(true)}>{s.bio ? 'Edit' : 'Add bio'}</button></p>
         )}
-      </OwnHead>
+      </ProfileHead>
 
-      <div className="mt-2"><Tabs tabs={TABS} value={tab} onChange={setTab} label="Your account" /></div>
-      <TabPanel key={tab} tab={tab} className={tab === 'Settings' ? '' : 'pt-0.5'}>
+      <div className="mt-4"><Tabs tabs={TABS} value={tab} onChange={setTab} label="Your account" /></div>
+      <TabPanel key={tab} tab={tab} className={tab === 'Settings' ? '' : 'pt-4'}>
         {tab === 'Posts' && <PostGrid posts={posts} name={me.name} own lead={<NewPost as="customer" count={posts.length} className={NEW_TILE} />} empty={<p className="text-sm text-muted">Share a photo from an outing. Fully clothed, in a normal setting. A person checks each one first.</p>} />}
 
         {tab === 'Outings' && (mine.length === 0 ? (
-          <div className="p-(--gutter)"><Empty icon="calendar" art="/images/outings-empty.webp" title="No outings yet"><Link href="/explore" className="btn-primary mt-3">Find a companion</Link></Empty></div>
+          <div className="px-(--gutter)"><Empty icon="calendar" art="/images/outings-empty.webp" title="No outings yet"><Link href="/explore" className="btn-primary mt-3">Find a companion</Link></Empty></div>
         ) : (
-          <ul className="grid grid-cols-3 gap-0.5">
+          <ul className="grid grid-cols-3 gap-1.5 px-(--gutter)">
             {mine.map(b => {
               const a = ACTIVITIES[b.activity];
               return (
                 <li key={b.id}>
-                  <Link href={`/outings/${b.id}`} transitionTypes={['nav-forward']} aria-label={`${a.short} with ${companion(b.companionId)?.name ?? 'your companion'}, ${when(b.startAt)}, ${STATUS_LABEL[b.status]}`} className="relative block aspect-square overflow-hidden bg-cream focus-visible:-outline-offset-2">
-                    {a.art ? <Image src={a.art} alt="" fill sizes="160px" className="object-cover" /> : null}
-                    <span className="absolute top-1.5 right-1.5"><StatusChip status={b.status} lapsed={lapsed(b, now)} /></span>
-                    <span className="absolute inset-x-0 bottom-0 bg-ink/75 px-2 py-1 text-xs font-semibold text-accent-ink">{when(b.startAt).split(',')[0]}</span>
+                  <Link href={`/outings/${b.id}`} transitionTypes={['nav-forward']} aria-label={`${a.short} with ${companion(b.companionId)?.name ?? 'your companion'}, ${when(b.startAt)}, ${STATUS_LABEL[b.status]}`} className="card block overflow-hidden transition-[scale] duration-(--dur-short) ease-out active:scale-[0.96]">
+                    <ThingTile k={b.activity} className="aspect-square w-full" />
+                    <span className="block px-2 pt-2 pb-2.5 text-center text-xs font-semibold text-ink">{when(b.startAt).split(',')[0]}<span className="mt-1 block"><StatusChip status={b.status} lapsed={lapsed(b, now)} /></span></span>
                   </Link>
                 </li>
               );
@@ -75,7 +74,7 @@ function BioForm({ onDone }: { onDone: () => void }) {
   const check = checkMessage(bio);
   const bad = check.action === 'block';
   return (
-    <form className="enter mt-2 space-y-2" onSubmit={async e => {
+    <form className="enter card mt-4 space-y-2 p-4 text-left" onSubmit={async e => {
       e.preventDefault();
       if (bad) return;
       setBusy(true);

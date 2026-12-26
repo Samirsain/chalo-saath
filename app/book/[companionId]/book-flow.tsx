@@ -95,10 +95,10 @@ function Form({ c }: { c: Companion }) {
     router.replace(`/outings/${id}`, { transitionTypes: ['nav-forward'] });
   }
 
-  const back = '-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full text-teal-700 hover:bg-paper-2';
+  const back = '-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full text-ink hover:bg-paper-2';
   const error = step === 2 && tried === 2 ? (!spot || spot.venueId ? spotProblem : null) : step === 3 && tried === 3 ? (agree ? (busy ? null : syncError) : 'Tick the box above to send your request.') : null;
   return (
-    <div className="wrap pt-2 pb-14">
+    <div className="wrap pt-3 pb-18">
       <div className="flex items-center gap-3">
         {step === 1
           ? <Link href={`/c/${c.id}`} transitionTypes={['nav-back']} aria-label={`Back to ${c.name}`} className={back}><Icon name="arrow" className="size-5 rotate-180" /></Link>
@@ -114,7 +114,7 @@ function Form({ c }: { c: Companion }) {
       </div>
       <h1 ref={title} tabIndex={-1} className="mt-3 mb-3 max-w-none text-section outline-none">{step === 1 ? `Plan your outing with ${c.name}` : step === 2 ? 'Where will you meet?' : 'Check and send'}</h1>
 
-      {closed && <p role="alert" className="mb-5 rounded-lg bg-marigold-50 p-4 text-marigold-ink">{closed} <Link className="link" href="/explore">Find another companion</Link></p>}
+      {closed && <p role="alert" className="mb-5 rounded-2xl bg-marigold-50 p-4 text-marigold-ink">{closed} <Link className="link" href="/explore">Find another companion</Link></p>}
 
       <div key={step} className="enter">
         {step === 1 && (
@@ -154,7 +154,7 @@ function Form({ c }: { c: Companion }) {
 
         {step === 3 && spot && (
           <div className="space-y-5">
-            <dl className="divide-y divide-rule rounded-card border border-rule bg-surface px-3.5 text-sm">
+            <dl className="card divide-y divide-rule px-4 text-sm">
               <Line k="What" v={`${ACTIVITIES[activity].label} with ${c.name}`} />
               <Line k="When" v={span(startAt, hours)} change={() => go(1)} />
               <Line k={`${inr(rate)} × ${hoursLabel(hours)}`} v={<span className="text-base tabular-nums">{inr(p.total)}</span>} />
@@ -165,7 +165,7 @@ function Form({ c }: { c: Companion }) {
               {!note.trim() && <button type="button" className="link mt-1 min-h-11 text-sm font-semibold" onClick={() => go(2)}>Add where exactly you will meet</button>}
             </div>
             <p className="flex items-start gap-2 text-sm text-ink-2"><Icon name="wallet" className="mt-0.5 size-4 shrink-0 text-teal" />Nothing to pay now. Pay {c.name} when you meet, by UPI QR or cash.</p>
-            <label className="flex cursor-pointer gap-3 rounded-xl bg-teal-50 p-4 text-sm text-ink">
+            <label className="flex cursor-pointer gap-3 rounded-card bg-teal-50 p-4 text-sm text-ink">
               <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={agree} onChange={e => setAgree(e.target.checked)} />
               <span>This is a public place and a platonic outing. I know that asking for anything else ends my account.</span>
             </label>
@@ -173,7 +173,7 @@ function Form({ c }: { c: Companion }) {
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-(--container) border-t border-rule bg-surface px-(--gutter) pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="bar">
         {error && <p role="alert" className="enter mb-2 text-sm text-error">{error}</p>}
         <div className="flex items-center gap-4">
           <p className="min-w-0 flex-1 leading-tight"><span className="block font-display text-lg font-bold text-ink tabular-nums">{inr(p.total)}</span><span className="block truncate text-xs text-muted">{day === undefined ? 'Pay when you meet' : `${dayParts(startAt).join(' ')}, ${clock(start)} to ${clock(start + hours)}`}</span></p>
@@ -190,7 +190,7 @@ function Choices({ label, className, children }: { label: string; className: str
 
 function Choice({ name, on, pick, className, children }: { name: string; on: boolean; pick: () => void; className: string; children: React.ReactNode }) {
   return (
-    <label className={`relative cursor-pointer rounded-xl border transition-[color,background-color,border-color,scale] duration-(--dur-short) active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${on ? 'border-teal bg-teal-50 ring-1 ring-teal ring-inset' : 'border-rule bg-surface hover:border-edge'} ${className}`}>
+    <label className={`relative cursor-pointer rounded-2xl transition-[color,background-color,scale] duration-(--dur-short) active:scale-[0.96] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${on ? 'bg-deep [--color-ink:var(--color-accent-ink)] [--color-muted:oklch(88%_0.02_185)] [--color-teal:var(--color-accent-ink)]' : 'bg-surface hover:bg-paper-2'} ${className}`}>
       <input type="radio" name={name} className="absolute inset-0 -z-10 opacity-0" checked={on} onChange={pick} />{children}
     </label>
   );

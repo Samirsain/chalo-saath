@@ -28,7 +28,7 @@ export default function Dashboard() {
   return (
     <div className="wrap space-y-8 pt-5 pb-8">
       <h1 className="sr-only">Dashboard</h1>
-      <dl className="grid grid-cols-3 border-b border-rule pb-5">
+      <dl className="card grid grid-cols-3 p-4">
         {[['Earned this week', inr(week)], ['Rating', me.rating ? me.rating.toFixed(1) : 'New'], ['Outings done', String(Math.max(me.outings, done.length))]].map(([k, v]) => (
           <div key={k} className="flex flex-col-reverse justify-end"><dt className="text-xs text-muted">{k}</dt><dd className="font-display text-2xl font-bold text-ink tabular-nums">{v}</dd></div>
         ))}
@@ -61,10 +61,10 @@ export default function Dashboard() {
 
       {upcoming.length > 0 && (
         <section>
-          <h2 className="mb-1">Coming up</h2>
-          <ul className="divide-y divide-rule">
+          <h2 className="mb-3">Coming up</h2>
+          <ul className="rows">
             {upcoming.map(b => (
-              <li key={b.id}><Link href={`/outings/${b.id}?as=companion`} transitionTypes={['nav-forward']} className="-mx-(--gutter) flex items-center justify-between gap-4 px-(--gutter) py-3.5 hover:bg-paper-2 active:bg-paper-2">
+              <li key={b.id}><Link href={`/outings/${b.id}?as=companion`} transitionTypes={['nav-forward']} className="row-link justify-between">
                 <span><span className="block font-semibold text-ink">{ACTIVITIES[b.activity].short} with {customer(b.customerId).name}</span><span className="text-sm text-muted">{when(b.startAt)}</span></span>
                 <span className="font-semibold text-ink tabular-nums">{inr(price(b.rate, b.hours).net)}</span>
               </Link></li>
@@ -84,10 +84,10 @@ function GetApproved() {
       <h1 className="text-display-s">{left ? 'Get your profile approved' : 'Your profile is with our team'}</h1>
       <p className="mt-2 text-ink-2">{left ? `${left === 1 ? 'One step' : `${left} steps`} left. Then our team reviews it, usually within 48 hours.` : 'Everything is in. We usually reply within 48 hours, and your profile then shows in Explore. You can keep editing it.'}</p>
       <div className="mt-5"><Progress done={steps.length - left} of={steps.length} /></div>
-      <ol className="mt-3 divide-y divide-rule">
+      <ol className="rows mt-4">
         {steps.map(s => (
           <li key={s.label}>
-            <Link href={stepHref(s)} transitionTypes={['nav-forward']} className="-mx-(--gutter) flex min-h-16 items-center gap-3 px-(--gutter) py-3 hover:bg-paper-2 active:bg-paper-2">
+            <Link href={stepHref(s)} transitionTypes={['nav-forward']} className="row-link min-h-16">
               <span className={`grid size-7 shrink-0 place-items-center rounded-full ${s.done ? 'bg-success text-accent-ink' : 'ring-2 ring-edge ring-inset'}`}>{s.done && <Icon name="check" className="pop size-4" />}</span>
               <span className="min-w-0 flex-1"><span className={`block font-semibold ${s.done ? 'text-muted' : 'text-ink'}`}>{s.label}<span className="sr-only">{s.done ? ', done' : ', to do'}</span></span>{!s.done && <span className="text-sm text-muted">{s.note}</span>}</span>
               <Icon name="chevron" className="size-4 text-muted" />

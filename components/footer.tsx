@@ -36,7 +36,7 @@ export function SiteFooter() {
           </nav>
         </div>
         <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2 border-t border-accent-ink/20 pt-5">
-          <Link href="/" className="font-display text-lg font-bold tracking-tight" aria-label="Chalo Saath home"><span className="text-accent-ink">chalo</span> <span className="text-marigold">saath</span></Link>
+          <Link href="/" className="font-wordmark text-lg font-bold tracking-tight" aria-label="Chalo Saath home"><span className="text-accent-ink">chalo</span> <span className="text-marigold">saath</span></Link>
           <p className="text-xs text-accent-ink/70">© 2026 Chalo Saath</p>
         </div>
       </div>

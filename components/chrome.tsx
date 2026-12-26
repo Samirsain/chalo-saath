@@ -46,9 +46,11 @@ export function SiteHeader() {
   useEffect(() => { if (enter) router.replace(home); }, [enter, home, router]);
   if (path === '/signin') return null;
   const onLanding = path === '/';
+  const detail = /^\/(c|book|outings)\/./.test(path); // these screens have their own way back, so they get the whole height
+  if (detail && !syncError) return null;
   return (
     <header style={{ viewTransitionName: 'app-header' }} className="site-header sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
-      <div className={`mx-auto flex max-w-(--container) items-center justify-between gap-4 px-(--gutter) ${onLanding ? 'h-16' : 'h-14'}`}>
+      {!detail && <div className={`mx-auto flex max-w-(--container) items-center justify-between gap-4 px-(--gutter) ${onLanding ? 'h-16' : 'h-14'}`}>
         <Logo size={32} href={signedIn ? home : '/'} prefetch={onLanding ? false : undefined} />
         {onLanding && (
           <nav className="ml-auto hidden gap-2 wide:flex" aria-label="On this page">
@@ -56,7 +58,7 @@ export function SiteHeader() {
           </nav>
         )}
         {(onLanding || ready) && !signedIn && <Link href="/signin" prefetch={onLanding ? false : null} className="btn-primary min-h-10 px-4">{needsAccount ? 'Finish sign-up' : 'Sign in'}</Link>}
-      </div>
+      </div>}
       {syncError && (
         <p role="alert" className="enter flex items-center justify-between gap-3 bg-error-50 px-(--gutter) py-2 text-sm text-error-700">
           {syncError}<button type="button" className="link shrink-0" onClick={() => setLocal({ syncError: undefined })}>Dismiss</button>
@@ -71,7 +73,7 @@ const SECTIONS = [['How it works', '#how'], ['Safety', '#safety'], ['Questions',
 
 type Tab = { href: string; label: string; icon: IconName; badge?: number; match?: (p: string) => boolean };
 
-/** Bottom tab bar, like a phone app, for signed-in people only. Detail screens with their own bottom bar (profile, booking, an open outing) hide it. */
+/** Floating tab bar, like a phone app: a tinted thumb slides to the open tab. It is for signed-in people only. Detail screens with their own bottom bar (profile, booking, an open outing) hide it. */
 export function TabBar() {
   const path = usePathname();
   const { signedIn, bookings, me } = useDemo();
@@ -98,23 +100,28 @@ export function TabBar() {
         { href: '/account', label: 'Account', icon: 'user' },
       ];
 
+  const isOn = (t: Tab) => (t.match ? t.match(path) : path === t.href || path.startsWith(t.href + '/'));
+  const at = tabs.findIndex(isOn); // -1 on the info screens
   return (
-    <nav style={{ viewTransitionName: 'app-tabs' }} aria-label={partner ? 'Companion' : 'Main'} className="fixed inset-x-0 bottom-0 z-(--z-sticky-nav) mx-auto max-w-(--container) border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
-      <ul className="enter grid h-(--tabbar)" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+    <nav style={{ viewTransitionName: 'app-tabs' }} aria-label={partner ? 'Companion' : 'Main'} className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-sticky-nav) mx-auto max-w-(--container) bg-linear-to-t from-paper from-35% to-transparent px-3 pt-6 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
+      <div className="enter pointer-events-auto relative rounded-full bg-surface p-1 shadow-float">
+      <span aria-hidden="true" className={`absolute inset-y-1 left-1 rounded-full bg-teal-50 transition-[transform,opacity] duration-(--dur-long) ease-soft ${at < 0 ? 'opacity-0' : ''}`} style={{ width: `calc((100% - 0.5rem) / ${tabs.length})`, transform: `translateX(${Math.max(at, 0) * 100}%)` }} />
+      <ul className="relative grid h-14" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map(t => {
-          const on = t.match ? t.match(path) : path === t.href || path.startsWith(t.href + '/');
+          const on = isOn(t);
           return (
             <li key={t.href}>
               <Link href={t.href} aria-current={on ? 'page' : undefined}
-                className={`group relative flex h-full flex-col items-center justify-center gap-1 text-xs transition-colors duration-(--dur-micro) ${on ? 'font-semibold text-teal-700' : 'text-muted hover:text-ink'}`}>
-                <Icon name={t.icon} className={`size-6 transition-[fill,scale] duration-(--dur-short) ease-out group-active:scale-90 ${on ? 'fill-teal-100' : 'fill-transparent'}`} />
+                className={`group relative flex h-full flex-col items-center justify-center gap-0.5 rounded-full text-xs transition-[color,scale] duration-(--dur-short) ease-out active:scale-[0.94] ${on ? 'font-semibold text-teal-700' : 'text-muted hover:text-ink'}`}>
+                <Icon name={t.icon} className={`size-6 transition-[fill] duration-(--dur-short) ease-out ${on ? 'fill-teal-100' : 'fill-transparent'}`} />
                 {t.label}
-                {t.badge ? <span className="absolute top-2 left-1/2 ml-2 min-w-5 rounded-full bg-marigold-ink px-1 text-center text-xs leading-5 font-semibold text-accent-ink">{t.badge}</span> : null}
+                {t.badge ? <span className="absolute top-1 left-1/2 ml-2 min-w-5 rounded-full bg-marigold-ink px-1 text-center text-xs leading-5 font-semibold text-accent-ink">{t.badge}</span> : null}
               </Link>
             </li>
           );
         })}
       </ul>
+      </div>
     </nav>
   );
 }

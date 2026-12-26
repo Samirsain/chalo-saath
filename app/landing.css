@@ -3,6 +3,18 @@
 @font-face { font-family: "Orange Avenue"; src: url("/fonts/orange-avenue.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 body:has([data-landing]) {
   --color-paper: #fbf6f0; /* the sky in the hero art, so the picture has no visible box */
+  --color-paper-2: oklch(94.6% 0.018 66);
+  --color-paper-3: oklch(91.4% 0.022 70);
+  --color-surface: oklch(99.2% 0.005 70);
+  --color-ink: oklch(23% 0.03 190);
+  --color-ink-2: oklch(34% 0.025 190);
+  --color-muted: oklch(48% 0.022 190);
+  --color-rule: oklch(89% 0.02 72);
+  --color-edge: oklch(60% 0.02 190);
+  --font-display: var(--font-wordmark);
+  --radius-card: 12px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-long: 420ms;
   --container: 75rem;
   --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
   --text-display: clamp(2rem, 11.2vw, 4.1rem); /* three lines on every phone width */
@@ -20,10 +32,6 @@ html:has([data-landing]) { scroll-behavior: smooth; }
 
 /* Header and the phone-only bottom bar: paper you can just see the page move under. Kept near solid so the dark section doesn't grey it. */
 body:has([data-landing]) .site-header, .dock { background: color-mix(in oklab, var(--color-paper) 92%, transparent); backdrop-filter: saturate(180%) blur(16px); }
-@supports (animation-timeline: scroll()) {
-  body:has([data-landing]) .site-header { animation: hairline linear both; animation-timeline: scroll(); animation-range: 0 24px; }
-}
-@keyframes hairline { from { border-color: transparent; } }
 
 /* The hero art melts into the paper on every side, so it has no edge */
 .hero-art img {

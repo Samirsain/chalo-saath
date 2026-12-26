@@ -1,11 +1,12 @@
 'use client';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import { Icon } from '@/components/icons';
+import { Scene, ThingTile } from '@/components/scene';
 import { TabPanel, Tabs } from '@/components/tabs';
-import { Empty, PageHead, StatusChip } from '@/components/ui';
+import { Avatar, Empty, PageHead, StatusChip } from '@/components/ui';
 import { ACTIVITIES, companion, placeOf, type Booking } from '@/lib/data';
-import { span } from '@/lib/format';
+import { dayWord, span, timeOf } from '@/lib/format';
 import { lapsed } from '@/lib/rules';
 import { useDemo, useNow } from '@/lib/store';
 
@@ -21,6 +22,10 @@ export function OutingList() {
   const all = bookings.filter(b => b.customerId === me.customer);
   const list = all.filter(b => tabOf(b, now) === tab).sort((a, b) => (tab === 'Upcoming' ? a.startAt - b.startAt : b.startAt - a.startAt));
 
+  // The next outing gets a big card of its own: the day in words, the activity and the city.
+  const next = tab === 'Upcoming' ? list.find(b => b.status !== 'requested') ?? list[0] : undefined;
+  const rest = list.filter(b => b !== next);
+
   return (
     <div className="pt-6 pb-8">
       <div className="px-(--gutter)"><PageHead title="My outings" /></div>
@@ -33,13 +38,14 @@ export function OutingList() {
             </Empty>
           </div>
         ) : (
-          <ul className="divide-y divide-rule">
-            {list.map(b => {
+          <ul className="space-y-2.5 pt-4">
+            {next && <li className="enter"><NextOuting b={next} now={now} /></li>}
+            {rest.map((b, i) => {
               const a = ACTIVITIES[b.activity];
               return (
-                <li key={b.id}>
-                  <Link href={`/outings/${b.id}`} transitionTypes={['nav-forward']} className="-mx-(--gutter) flex items-start gap-3 px-(--gutter) py-4 hover:bg-paper-2 active:bg-paper-2">
-                    {a.art && <Image src={a.art} alt="" width={160} height={120} className="h-16 w-20 shrink-0 rounded-lg object-cover" />}
+                <li key={b.id} className="enter" style={{ animationDelay: `${Math.min(i + 1, 6) * 35}ms` }}>
+                  <Link href={`/outings/${b.id}`} transitionTypes={['nav-forward']} className="card flex items-center gap-3.5 p-3 transition-[scale] duration-(--dur-short) ease-out active:scale-[0.98]">
+                    <ThingTile k={b.activity} className={`size-24 rounded-2xl ${tab === 'Cancelled' ? 'opacity-60 grayscale' : ''}`} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold text-pretty text-ink">{a.label} with {companion(b.companionId)?.name ?? 'your companion'}</span>
                       <span className="block text-sm text-muted">{span(b.startAt, b.hours)}</span>
@@ -54,5 +60,25 @@ export function OutingList() {
         )}
       </TabPanel>
     </div>
+  );
+}
+
+/** The next outing as a scene you can open. The face travels on to the outing's own screen. */
+function NextOuting({ b, now }: { b: Booking; now: number }) {
+  const c = companion(b.companionId);
+  return (
+    <Link href={`/outings/${b.id}`} transitionTypes={['nav-forward']} className="card block overflow-hidden transition-[scale] duration-(--dur-short) ease-out active:scale-[0.98]">
+      <Scene city={c?.city} k={b.activity} thing className="h-56">
+        <p className="absolute top-4 left-4 text-ink"><span className="block font-display text-display-s leading-tight font-bold tracking-display">{dayWord(b.startAt, now)}</span><span className="font-semibold">{timeOf(b.startAt)} to {timeOf(b.startAt + b.hours * 36e5)}</span></p>
+      </Scene>
+      <span className="flex items-center gap-3.5 p-4">
+        <Avatar name={c?.name ?? 'Companion'} tint={c?.tint ?? 'var(--color-teal)'} src={c?.photo} size="size-14" face={b.companionId} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg leading-tight font-semibold text-pretty text-ink">{ACTIVITIES[b.activity].label} with {c?.name ?? 'your companion'}</span>
+          <span className="mt-1 flex items-center gap-1 text-sm text-muted"><Icon name="pin" className="size-4 shrink-0 text-teal" /><span className="truncate">{placeOf(b).name}</span></span>
+          <span className="mt-1.5 block"><StatusChip status={b.status} lapsed={lapsed(b, now)} /></span>
+        </span>
+      </span>
+    </Link>
   );
 }

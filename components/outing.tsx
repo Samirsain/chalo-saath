@@ -20,6 +20,8 @@ export function Chat({ bookingId, me, otherName, open, onReport, docked = true }
   const end = useRef<HTMLDivElement>(null);
   const seen = useRef(list.length);
   // Follow new messages only; opening the screen never scrolls the page. Braces: newer browsers return a Promise here, which React would call as cleanup.
+  // A link to the chat (from Messages) lands on it. Next's own scroll is lost when the loading outline shows first.
+  useEffect(() => { if (location.hash === '#chat') document.getElementById('chat')?.scrollIntoView(); }, []);
   useEffect(() => { if (list.length > seen.current) end.current?.scrollIntoView({ block: 'nearest' }); seen.current = list.length; }, [list.length]);
   const [opened] = useState(() => Date.now()); // only messages that arrive while you watch ease in
   const isOff = blocked.includes(bookingId);
@@ -37,8 +39,8 @@ export function Chat({ bookingId, me, otherName, open, onReport, docked = true }
   }
 
   return (
-    <section id="chat" className="scroll-mt-20 border-t border-rule" aria-label={`Chat with ${otherName}`}>
-      <header className="flex items-center gap-1 px-(--gutter) py-2">
+    <section id="chat" className="card mx-(--gutter) mt-6 scroll-mt-4" aria-label={`Chat with ${otherName}`}>
+      <header className="flex items-center gap-1 py-2 pr-2 pl-4">
         <h2 className="flex-1 text-title">Chat</h2>
         <button type="button" onClick={onReport} aria-label={`Report ${otherName}`} className="grid size-11 place-items-center rounded-full text-error hover:bg-error-50 active:opacity-70"><Icon name="flag" className="size-5" /></button>
         <button type="button" aria-pressed={isOff} aria-label={isOff ? `Unblock ${otherName}` : `Block ${otherName}`}
@@ -52,7 +54,7 @@ export function Chat({ bookingId, me, otherName, open, onReport, docked = true }
           <li key={m.id} className="flex justify-center"><p className="max-w-[85%] rounded-full bg-paper-2 px-3 py-1 text-center text-xs text-muted">{m.body}</p></li>
         ) : (
           <li key={m.id} className={`${m.at > opened ? 'enter' : ''} flex flex-col ${m.from === me ? 'items-end' : 'items-start'}`}>
-            <p className={`max-w-[80%] rounded-2xl px-3.5 py-2 leading-snug ${m.from === me ? 'rounded-br-md bg-teal text-accent-ink' : 'rounded-bl-md bg-surface text-ink ring-1 ring-rule'}`}>{m.body}</p>
+            <p className={`max-w-[80%] rounded-2xl px-3.5 py-2 leading-snug ${m.from === me ? 'rounded-br-md bg-teal text-accent-ink' : 'rounded-bl-md bg-paper-2 text-ink'}`}>{m.body}</p>
             <span className="mt-1 px-1 text-xs text-muted">{m.from === me ? 'You' : otherName}, {timeOf(m.at)}</span>
           </li>
         ))}
@@ -60,7 +62,7 @@ export function Chat({ bookingId, me, otherName, open, onReport, docked = true }
       <div ref={end} />
 
       {open && !isOff ? (
-        <form onSubmit={send} className={`${docked ? 'sticky bottom-0' : ''} z-(--z-sticky) border-t border-rule bg-paper px-(--gutter) py-2.5`}>
+        <form onSubmit={send} className={`${docked ? 'sticky bottom-0' : ''} z-(--z-sticky) rounded-b-card border-t border-rule bg-surface px-3 py-2.5`}>
           {note && <p role="alert" className={`mb-2 rounded-lg px-3 py-2 text-sm ${note.tone === 'error' ? 'bg-error-50 text-error' : 'bg-marigold-50 text-marigold-ink'}`}>{note.text}</p>}
           <div className="flex items-center gap-2">
             <label htmlFor={`msg-${bookingId}`} className="sr-only">Message</label>

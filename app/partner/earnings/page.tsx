@@ -21,7 +21,7 @@ export default function Earnings() {
     <div className="wrap space-y-8 pt-5 pb-8">
       <PageHead title="Earnings">Customers pay you at the meetup, by UPI QR or cash, after the start code. You keep the full amount for now.</PageHead>
 
-      <dl className="grid grid-cols-2 border-y border-rule">
+      <dl className="card grid grid-cols-2 px-4">
         {([['From outings done', sum(done)], ['Due at upcoming meetups', sum(upcoming)]] as const).map(([k, v]) => (
           <div key={k} className="py-4">
             <dt className="text-sm text-muted">{k}</dt>
@@ -33,7 +33,7 @@ export default function Earnings() {
       <section>
         <h2 className="mb-2">To collect</h2>
         {upcoming.length === 0 ? <Empty icon="clock" title="No upcoming outings">Accepted outings show here with the amount to collect.</Empty> : (
-          <ul className="divide-y divide-rule">
+          <ul className="rows">
             {upcoming.map(b => <Row key={b.id} b={b} />)}
           </ul>
         )}
@@ -42,7 +42,7 @@ export default function Earnings() {
       <section>
         <h2 className="mb-2">Done</h2>
         {done.length === 0 ? <Empty icon="wallet" title="No outings yet" /> : (
-          <ul className="divide-y divide-rule">
+          <ul className="rows">
             {done.map(b => <Row key={b.id} b={b} />)}
           </ul>
         )}
@@ -56,7 +56,7 @@ export default function Earnings() {
 function Row({ b }: { b: Booking }) {
   return (
     <li>
-      <Link href={`/outings/${b.id}?as=companion`} transitionTypes={['nav-forward']} className="-mx-(--gutter) flex items-center gap-4 px-(--gutter) py-3.5 hover:bg-paper-2 active:bg-paper-2">
+      <Link href={`/outings/${b.id}?as=companion`} transitionTypes={['nav-forward']} className="row-link">
         <span className="min-w-0 flex-1">
         <span className="block font-semibold text-ink">{ACTIVITIES[b.activity].short} with {customer(b.customerId).name}</span>
         <span className="block text-sm text-muted">{when(b.startAt)}, {b.hours} h × {inr(b.rate)}</span>

@@ -7,6 +7,7 @@ import { addPhoto, MAX_POSTS, removePhoto, type Post } from '@/lib/media';
 import { checkMessage } from '@/lib/rules';
 import type { Role } from '@/lib/supabase';
 import { Icon } from './icons';
+import { Scene, SHEET, type ThingKey } from './scene';
 import { Avatar, Badge } from './ui';
 
 type Shown = { url: string; caption: string | null; at: number; status?: Post['status']; id?: string };
@@ -17,13 +18,18 @@ const STATUS: Record<Post['status'], { tone: 'marigold' | 'sos' | 'ok'; label: s
   approved: { tone: 'ok', label: 'Live', note: '' },
 };
 
-/** The top of every profile, yours or someone else's: face, three figures, name, then whatever that screen adds. */
-export function ProfileHead({ face, figures, name, children }: { face: React.ReactNode; figures: [label: string, value: string][]; name: string; children?: React.ReactNode }) {
+/** The top of every profile, yours or someone else's: their city as the cover, the face over its edge, name, whatever that screen adds, then three figures. */
+export function ProfileHead({ face, figures, name, note, city, sky = 'everyone', back, children }: { face: React.ReactNode; figures: [label: string, value: string][]; name: string; note: string; city?: string; sky?: ThingKey; back?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <header className="px-(--gutter)">
-      <div className="flex items-center gap-5">
-        {face}
-        <dl className="grid flex-1 grid-cols-3 text-center">
+    <header className="text-center">
+      <Scene city={city} k={sky} data-cover className="h-52">{back}</Scene>
+      <div className={`${SHEET} px-(--gutter)`}>
+      <div className="mx-auto -mt-1 w-fit -translate-y-1/2 rounded-full bg-paper p-1.5">{face}</div>
+      <h1 className="mx-auto -mt-12 text-display-s">{name}</h1>
+      <p className="mt-1.5 text-sm text-muted">{note}</p>
+      {children}
+      <div className="card mt-4 py-3.5">
+        <dl className="grid grid-cols-3 divide-x divide-rule">
           {figures.map(([k, v]) => (
             <div key={k} className="flex flex-col-reverse">
               <dt className="text-xs text-muted">{k}</dt>
@@ -32,27 +38,7 @@ export function ProfileHead({ face, figures, name, children }: { face: React.Rea
           ))}
         </dl>
       </div>
-      <h1 className="mt-4 text-section">{name}</h1>
-      {children}
-    </header>
-  );
-}
-
-/** The top of your own profile: everything in one compact row, with what you can change right under it. */
-export function OwnHead({ face, figures, name, note, children }: { face: React.ReactNode; figures: [label: string, value: string][]; name: string; note: string; children?: React.ReactNode }) {
-  return (
-    <header className="px-(--gutter)">
-      <div className="flex items-center gap-4">
-        {face}
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-section">{name}</h1>
-          <p className="mt-0.5 truncate text-sm text-muted">{note}</p>
-          <dl className="mt-1.5 flex gap-4 text-sm">
-            {figures.map(([k, v]) => <div key={k} className="flex flex-row-reverse items-baseline gap-1"><dt className="text-muted">{k}</dt><dd className="font-semibold text-ink tabular-nums">{v}</dd></div>)}
-          </dl>
-        </div>
       </div>
-      {children}
     </header>
   );
 }
@@ -61,7 +47,7 @@ export function OwnHead({ face, figures, name, note, children }: { face: React.R
 export function ProfilePicture({ name, tint, src, pending, own, face: faceId }: { name: string; tint: string; src?: string; pending?: string; own?: Role; face?: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const face = <Avatar name={name} tint={tint} size={own ? "size-18 text-2xl" : "size-20 text-3xl"} src={pending ?? src} face={faceId} />;
+  const face = <Avatar name={name} tint={tint} size="size-28 text-4xl" src={pending ?? src} face={faceId} />;
   if (!own) return face;
   return (
     <div className="relative shrink-0">
@@ -69,12 +55,12 @@ export function ProfilePicture({ name, tint, src, pending, own, face: faceId }: 
         <input type="file" accept="image/*" className="sr-only" aria-label={src || pending ? 'Change profile picture' : 'Add a profile picture'} disabled={busy}
           onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setBusy(true); setErr((await addPhoto(own, f, 'avatar')) ?? ''); setBusy(false); }} />
         {face}
-        <span className="absolute right-0 bottom-0 grid size-7 place-items-center rounded-full bg-teal text-accent-ink ring-2 ring-paper" aria-hidden="true">
+        <span className="absolute right-0.5 bottom-0.5 grid size-8 place-items-center rounded-full bg-teal text-accent-ink ring-3 ring-paper" aria-hidden="true">
           {busy ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" /> : <Icon name="plus" className="size-4" />}
         </span>
       </label>
       {pending && <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap"><Badge tone="marigold">In review</Badge></span>}
-      {err && <p role="alert" className="absolute top-full mt-3 w-56 text-sm text-error">{err}</p>}
+      {err && <p role="alert" className="absolute top-full left-1/2 mt-3 w-56 -translate-x-1/2 text-sm text-error">{err}</p>}
     </div>
   );
 }
@@ -82,15 +68,15 @@ export function ProfilePicture({ name, tint, src, pending, own, face: faceId }: 
 /** Square posts, newest first. Tapping one opens it full screen. */
 export function PostGrid({ posts, name, own, empty, lead }: { posts: Shown[]; name: string; own?: boolean; empty: React.ReactNode; lead?: React.ReactNode }) {
   const [open, setOpen] = useState<number | null>(null);
-  if (posts.length === 0) return lead ? <div className="grid grid-cols-3 gap-0.5">{lead}<div className="col-span-2 grid content-center px-4">{empty}</div></div> : <>{empty}</>;
+  if (posts.length === 0) return lead ? <div className="grid grid-cols-3 gap-1.5 px-(--gutter)">{lead}<div className="col-span-2 grid content-center pl-3">{empty}</div></div> : <>{empty}</>;
   return (
     <>
-      <ul className="grid grid-cols-3 gap-0.5">
+      <ul className="grid grid-cols-3 gap-1.5 px-(--gutter)">
         {lead && <li>{lead}</li>}
         {posts.map((p, i) => (
           <li key={p.id ?? p.url}>
             <button type="button" onClick={() => setOpen(i)} aria-label={`Open ${own ? 'your' : `${name}’s`} post from ${day(p.at)}${p.caption ? `: ${p.caption}` : ''}`}
-              className="relative block aspect-square w-full group overflow-hidden bg-cream focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
+              className="relative block aspect-square w-full group overflow-hidden rounded-2xl bg-cream focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
               <Image src={p.url} alt="" fill sizes="(min-width: 480px) 160px, 33vw" className={`object-cover transition-[filter] duration-(--dur-micro) group-active:brightness-90 ${p.status && p.status !== 'approved' ? 'opacity-70' : ''}`} />
               {own && p.status && p.status !== 'approved' && <span className="absolute top-1.5 left-1.5"><Badge tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Badge></span>}
             </button>
@@ -144,7 +130,7 @@ function PostViewer({ posts, index, name, own, onIndex, onClose }: { posts: Show
 }
 
 /** The first square of your own grid. */
-export const NEW_TILE = 'flex aspect-square w-full flex-col items-center justify-center gap-1.5 bg-teal-50 text-sm font-semibold text-teal-700 transition-colors duration-(--dur-micro) hover:bg-teal-100 active:bg-teal-100';
+export const NEW_TILE = 'flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-2xl bg-teal-50 text-sm font-semibold text-teal-700 transition-colors duration-(--dur-micro) hover:bg-teal-100 active:bg-teal-100';
 
 /** "New post": pick a photo, add a caption, share it for review. */
 export function NewPost({ as, count, className = 'btn-ghost' }: { as: Role; count: number; className?: string }) {

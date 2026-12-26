@@ -5,6 +5,7 @@ import { WithCompanion } from '@/components/companion-loader';
 import { Gate } from '@/components/gate';
 import { Icon } from '@/components/icons';
 import { PostGrid, ProfileHead, ProfilePicture } from '@/components/profile';
+import { BACK, ThingTile } from '@/components/scene';
 import { TabPanel, Tabs } from '@/components/tabs';
 import { Badge, RuleNote, VerifiedBadges } from '@/components/ui';
 import { ACTIVITIES, CITIES, type ActivityKey, type Companion } from '@/lib/data';
@@ -36,15 +37,12 @@ function ProfileView({ c }: { c: Companion }) {
   const all = c.posts ?? [];
 
   return (
-    <div className="pt-2">
-      <div className="px-(--gutter)">
-        <Link href={mine ? '/partner/profile' : '/explore'} transitionTypes={['nav-back']} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal"><Icon name="arrow" className="size-4 rotate-180" />{mine ? 'Your profile' : 'Explore'}</Link>
-      </div>
-      {mine && <p className="mx-(--gutter) mb-4 rounded-lg bg-teal-50 px-3 py-2.5 text-sm text-ink">This is how customers see you.</p>}
-      <ProfileHead name={c.name} face={<ProfilePicture name={c.name} tint={c.tint} src={c.photo ?? all[0]?.url} face={c.id} />}
-        figures={[['Rating', c.rating ? c.rating.toFixed(1) : 'New'], ['Outings', String(c.outings)], ['From', `${inr(Math.min(...acts.map(([, r]) => r)))}/hr`]]}>
-        <p className="mt-1 text-sm text-muted">{[c.ageRange && `Age ${c.ageRange}`, CITIES[c.city].name, c.languages.join(', ')].filter(Boolean).join(', ')}</p>
-        {c.bio && <p className="mt-2 text-pretty text-ink-2">{c.bio}</p>}
+    <div>
+      <ProfileHead name={c.name} city={c.city} sky={acts[0]?.[0]} face={<ProfilePicture name={c.name} tint={c.tint} src={c.photo ?? all[0]?.url} face={c.id} />}
+        figures={[['Rating', c.rating ? c.rating.toFixed(1) : 'New'], ['Outings', String(c.outings)], ['From', `${inr(Math.min(...acts.map(([, r]) => r)))}/hr`]]}
+        note={[c.ageRange && `Age ${c.ageRange}`, CITIES[c.city].name, c.languages.join(', ')].filter(Boolean).join(', ')}
+        back={<Link href={mine ? '/partner/profile' : '/explore'} transitionTypes={['nav-back']} className={BACK}><Icon name="arrow" className="size-4 rotate-180" />{mine ? 'Your profile' : 'Explore'}</Link>}>
+        {mine && <p className="mt-3 rounded-2xl bg-teal-50 px-3 py-2.5 text-sm text-ink">This is how customers see you.</p>}
         <div className="mt-3"><VerifiedBadges police={c.police} /></div>
       </ProfileHead>
 
@@ -52,19 +50,20 @@ function ProfileView({ c }: { c: Companion }) {
 
       <TabPanel key={tab} tab={tab}>
       {tab === 'Posts' && (
-        <section className="relative pt-0.5">
+        <section className="relative pt-4">
           <PostGrid posts={all} name={c.name} empty={<p className="px-(--gutter) py-10 text-center text-sm text-muted">{c.name} hasn’t shared any photos yet.</p>} />
         </section>
       )}
 
       {tab === 'About' && (
-        <div className="divide-y divide-rule px-(--gutter)">
-          <section className="py-5" aria-labelledby="prices">
+        <div className="space-y-3 px-(--gutter) pt-4">
+          {c.bio && <p className="card p-4 text-pretty text-ink-2">{c.bio}</p>}
+          <section className="card p-4" aria-labelledby="prices">
             <h2 id="prices" className="text-title">Activities and prices</h2>
             <ul className="mt-2 divide-y divide-rule">
               {acts.map(([k, rate]) => (
                 <li key={k} className="flex items-center gap-3 py-3">
-                  <Icon name={k} className="size-5 shrink-0 text-teal" />
+                  <ThingTile k={k} className="size-13 rounded-xl" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-ink">{ACTIVITIES[k].label}</p>
                     <p className="text-sm text-muted">1 to {k === 'event' ? 8 : 4} hours, 2 hours is {inr(rate * 2)}</p>
@@ -74,7 +73,7 @@ function ProfileView({ c }: { c: Companion }) {
               ))}
             </ul>
           </section>
-          <section className="py-5" aria-labelledby="hours">
+          <section className="card p-4" aria-labelledby="hours">
             <h2 id="hours" className="text-title">Usual weekly hours</h2>
             <ul className="mt-3 grid grid-cols-7 gap-1 text-center text-xs">
               {DAYS.map((d, i) => {
@@ -95,9 +94,9 @@ function ProfileView({ c }: { c: Companion }) {
       {tab === 'Reviews' && (
         <section className="px-(--gutter)">
           {c.reviews.length === 0 ? <p className="py-6 text-ink-2">No reviews yet.</p> : (
-            <ul className="divide-y divide-rule">
+            <ul className="space-y-3 pt-4">
               {c.reviews.map(r => (
-                <li key={r.by + r.when} className="py-4">
+                <li key={r.by + r.when} className="card p-4">
                   <div className="flex items-center justify-between gap-2"><p className="font-semibold text-ink">{r.by}</p><p className="text-sm text-muted">{r.when}</p></div>
                   <p className="mt-1 flex gap-0.5" role="img" aria-label={`${r.stars} stars`}>
                     {[0, 1, 2, 3, 4].map(n => <Icon key={n} name="star" className={`size-4 ${n < r.stars ? 'fill-marigold text-marigold-ink' : 'text-edge'}`} />)}
@@ -112,7 +111,7 @@ function ProfileView({ c }: { c: Companion }) {
       )}
       </TabPanel>
 
-      <div className="space-y-4 border-t border-rule px-(--gutter) pt-5">
+      <div className="space-y-3 px-(--gutter) pt-3">
         {!mine && <AskQuestion id={c.id} name={c.name} />}
         <RuleNote />
       </div>

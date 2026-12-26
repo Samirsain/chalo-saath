@@ -20,7 +20,7 @@ export function PlaceCard({ b, folded = false, directions = true }: { b: Where; 
   const p = placeOf(b);
   const to = p.at ? `${p.at[1]},${p.at[0]}` : placeLine(p);
   return (
-    <div className="overflow-hidden rounded-card border border-rule bg-surface text-sm">
+    <div className={`overflow-hidden text-sm ${folded ? 'rounded-2xl bg-paper' : 'card'}`}>
       {p.at && open && <div className="enter relative h-40"><PlaceMap centre={p.at} at={p.at} label={`Map of ${p.name}`} /></div>}
       <div className="space-y-2 p-3.5">
         <p className="flex gap-2.5"><Icon name="pin" className="mt-0.5 size-5 shrink-0 text-teal" /><span className="min-w-0"><span className="block font-semibold break-words text-ink">{p.name}</span>{p.area && !p.name.includes(p.area) && <span className="block text-muted">{p.area}</span>}</span></p>

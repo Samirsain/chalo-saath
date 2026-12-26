@@ -25,16 +25,16 @@ export default function Requests() {
         <section>
           <h2 className="mb-1">Questions</h2>
           <p className="mb-3 text-sm text-muted">Asked before booking. Answer about the activity only; numbers and handles are blocked.</p>
-          <ul className="divide-y divide-rule border-y border-rule">{inbox.map(q => <Question key={q.id} q={q} />)}</ul>
+          <ul className="rows">{inbox.map(q => <Question key={q.id} q={q} />)}</ul>
         </section>
       )}
       {answered.length > 0 && (
         <section>
-          <h2 className="mb-1">Earlier</h2>
-          <ul className="divide-y divide-rule">
+          <h2 className="mb-3">Earlier</h2>
+          <ul className="rows">
             {answered.map(b => (
               <li key={b.id}>
-                <Link href={`/outings/${b.id}?as=companion`} transitionTypes={['nav-forward']} className="-mx-(--gutter) flex items-center gap-3 px-(--gutter) py-3.5 hover:bg-paper-2 active:bg-paper-2">
+                <Link href={`/outings/${b.id}?as=companion`} transitionTypes={['nav-forward']} className="row-link">
                   <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{ACTIVITIES[b.activity].short} with {customer(b.customerId).name}</span><span className="text-sm text-muted">{when(b.startAt)}</span></span>
                   <StatusChip status={b.status} lapsed={lapsed(b, now)} />
                 </Link>
@@ -53,7 +53,7 @@ function Question({ q }: { q: { id: string; customerId: string; body: string; re
   const [busy, setBusy] = useState(false);
   const errId = `qerr-${q.id}`;
   return (
-    <li className="space-y-2 py-4">
+    <li className="space-y-2 p-4">
       <p className="text-sm text-muted">{customer(q.customerId).name} asked</p>
       <p className="text-ink">{q.body}</p>
       {q.reply ? <p className="rounded-xl bg-teal-50 px-3 py-2 text-sm text-ink"><span className="block text-xs text-muted">Your reply</span>{q.reply}</p> : (

@@ -40,7 +40,7 @@ export function CityChoice({ onSaved }: { onSaved?: () => void }) {
       <button type="button" className="btn-primary min-h-12 w-full" disabled={busy} onClick={locate}><Icon name="locate" className="size-5" />{locating ? 'Finding your city…' : 'Use my location'}</button>
       <p className="mt-2 text-center text-sm text-muted">We save only your city, never your exact location.</p>
       {(err || msg) && <p role="alert" className="enter mt-3 text-sm text-error">{err || msg}</p>}
-      <ul className="mt-4 divide-y divide-rule border-y border-rule" aria-label="Cities">
+      <ul className="mt-4 divide-y divide-rule" aria-label="Cities">
         {(Object.keys(CITIES) as CityKey[]).map(k => (
           <li key={k}>
             <button type="button" aria-pressed={city === k} disabled={busy} onClick={() => pick(k)} className="flex min-h-13 w-full items-center gap-3 text-left font-semibold text-ink transition-colors duration-(--dur-micro) hover:bg-paper-2 disabled:opacity-55">

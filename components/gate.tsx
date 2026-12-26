@@ -34,10 +34,10 @@ export function Skeleton() {
   return (
     <div className="px-(--gutter) pt-8" role="status">
       <span className="sr-only">Loading</span>
-      <div aria-hidden="true" className="animate-pulse space-y-4">
+      <div aria-hidden="true" className="animate-pulse space-y-2.5">
         <div className="h-7 w-2/5 rounded-md bg-paper-2" />
         {[0, 1, 2, 3].map(i => (
-          <div key={i} className="flex items-center gap-3 border-t border-rule pt-4">
+          <div key={i} className="card flex items-center gap-3 p-4">
             <div className="size-12 rounded-full bg-paper-2" />
             <div className="flex-1 space-y-2"><div className="h-4 w-3/5 rounded bg-paper-2" /><div className="h-3 w-4/5 rounded bg-paper-2" /></div>
           </div>
@@ -62,9 +62,9 @@ function BecomeCompanion() {
     }}>
       <h1 className="text-display-s">Become a companion</h1>
       <p className="mt-2 text-ink-2">Keep the same login. You can switch between booking outings and hosting them at any time.</p>
-      <ul className="mt-6 divide-y divide-rule border-y border-rule">
+      <ul className="rows mt-6">
         {([['user', 'We copy your name, city and age from your account.'], ['id', 'You add photos, activities, rates and hours.'], ['check', 'Your profile stays hidden until our team approves it.']] as const).map(([icon, text]) => (
-          <li key={text} className="flex gap-3 py-3.5 text-ink-2"><Icon name={icon} className="mt-0.5 size-5 shrink-0 text-teal" />{text}</li>
+          <li key={text} className="flex gap-3 px-4 py-3.5 text-ink-2"><Icon name={icon} className="mt-0.5 size-5 shrink-0 text-teal" />{text}</li>
         ))}
       </ul>
       <label className="mt-5 flex min-h-11 cursor-pointer gap-3 text-sm text-ink-2">

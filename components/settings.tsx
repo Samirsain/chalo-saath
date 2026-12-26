@@ -49,8 +49,8 @@ export function Settings({ side }: { side: 'customer' | 'companion' }) {
 
   const LINE = 'flex min-h-13 w-full items-center gap-3 px-(--gutter) text-left font-semibold text-ink transition-colors duration-(--dur-micro) hover:bg-paper-2 active:bg-paper-2 focus-visible:-outline-offset-2 disabled:opacity-55';
   return (
-    <div className="pb-6">
-      <div className="divide-y divide-rule">
+    <div className="px-(--gutter) pt-4 pb-6">
+      <div className="rows">
         {side === 'customer' || s.me.customer ? (
           <Link href={side === 'customer' ? '/partner' : '/explore'} transitionTypes={['nav-forward']} className={LINE}>
             <Icon name="user" className="size-5 shrink-0 text-teal" /><span className="flex-1">{side === 'companion' ? 'Switch to booking outings' : s.me.companion ? 'Switch to your companion profile' : 'Become a companion'}</span><Icon name="chevron" className="size-4 text-muted" />
@@ -84,13 +84,13 @@ export function Settings({ side }: { side: 'customer' | 'companion' }) {
         </Row>
       </div>
 
-      <div className="mt-6 divide-y divide-rule border-y border-rule">
+      <div className="rows mt-4">
         {([['shield', 'Safety rules', '/safety'], ['calendar', 'How it works', side === 'companion' ? '/how-it-works?for=companions' : '/how-it-works']] as const).map(([icon, label, href]) => (
           <Link key={href} href={href} transitionTypes={['nav-forward']} className={LINE}><Icon name={icon} className="size-5 shrink-0 text-teal" /><span className="flex-1">{label}</span><Icon name="chevron" className="size-4 text-muted" /></Link>
         ))}
       </div>
 
-      <div className="mt-6 divide-y divide-rule border-y border-rule">
+      <div className="rows mt-4">
         <button type="button" className={LINE} disabled={busy === 'leave'} onClick={leave}><Icon name="exit" className="size-5 shrink-0 text-muted" />{busy === 'leave' ? 'Signing out…' : 'Sign out'}</button>
         <Row icon="trash" label="Delete account" tone="danger" {...row('delete')}>
           <p>This deletes your login{s.me.customer && s.me.companion ? ' and both profiles' : ''} and cancels open bookings. Safety records are kept for 180 days, then deleted. It can’t be undone.</p>

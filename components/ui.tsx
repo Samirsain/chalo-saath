@@ -8,7 +8,7 @@ export function Logo({ size = 36, onDark = false, href = '/', prefetch }: { size
   return (
     <Link href={href} prefetch={prefetch} className="flex items-center gap-2 rounded-md" aria-label="Chalo Saath home">
       <Image src="/brand/logo-mark.svg" alt="" width={Math.round(size * 0.75)} height={size} />
-      <span className="font-display text-xl font-bold tracking-tight">
+      <span className="font-wordmark text-xl font-bold tracking-tight">
         <span className={onDark ? 'text-accent-ink' : 'text-teal'}>chalo</span> <span className="text-marigold">saath</span>
       </span>
     </Link>
@@ -24,12 +24,12 @@ function Face({ name, tint, size = 'size-14', src }: { name: string; tint: strin
   // Real photo when the person has one (head and shoulders), initials otherwise
   if (src) return (
     <span className={`${size} relative inline-block shrink-0 overflow-hidden rounded-full ring-2 ring-surface`} aria-hidden="true">
-      <Image src={src} alt="" fill sizes="80px" className="object-cover object-top" />
+      <Image src={src} alt="" fill sizes="112px" className="object-cover object-top" />
     </span>
   );
   return (
     <span
-      className={`${size} inline-grid shrink-0 place-items-center rounded-full font-display text-lg font-semibold text-accent-ink ring-2 ring-surface`}
+      className={`${size.includes('text-') ? size : `${size} text-lg`} inline-grid shrink-0 place-items-center rounded-full font-display font-semibold text-accent-ink ring-2 ring-surface`}
       style={{ background: tint }}
       aria-hidden="true"
     >
@@ -67,7 +67,7 @@ export function Badge({ icon, children, tone = 'ok' }: { icon?: IconName; childr
 
 export function VerifiedBadges({ police }: { police: boolean }) {
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <span className="flex flex-wrap justify-center gap-1.5">
       <Badge icon="check">Reviewed by our team</Badge>
       {police && <Badge icon="shield" tone="teal">Police verified</Badge>}
     </span>
@@ -85,7 +85,7 @@ export function StatusChip({ status, lapsed }: { status: Status; lapsed?: boolea
 
 export function RuleNote({ className = '' }: { className?: string }) {
   return (
-    <p className={`flex gap-2 rounded-lg bg-teal-50 p-3 text-sm text-ink ${className}`}>
+    <p className={`flex gap-2 rounded-2xl bg-teal-50 p-3.5 text-sm text-ink ${className}`}>
       <Icon name="shield" className="mt-0.5 size-4 shrink-0 text-teal" />
       <span>Outings are public and platonic. Requests for anything else end your account.</span>
     </p>
@@ -103,7 +103,7 @@ export function PageHead({ title, children }: { title: string; children?: React.
 
 export function Empty({ icon, art, title, children }: { icon: IconName; art?: string; title: string; children?: React.ReactNode }) {
   return (
-    <div className="card flex flex-col items-center gap-2 p-8 text-center">
+    <div className={`card flex flex-col items-center gap-2 p-8 text-center ${art ? 'bg-cream' : ''}`}>
       {art
         ? <Image src={art} alt="" width={600} height={600} sizes="240px" className="mb-2 w-56 max-w-full" />
         : <Icon name={icon} className="size-8 text-teal" />}

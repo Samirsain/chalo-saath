@@ -10,6 +10,7 @@
 /* Hallmark · flat solid surfaces: the owner removed the liquid glass (2026-12-17); buttons are solid fills, fields solid surface */
 /* Landing page redesign (2026-12-19, from the owner's handoff): / alone is a full-width page with its own scale and motion in app/landing.css; the app and info screens keep the phone column. The links block above the footer is gone, as the footer has the same links. */
 /* Hallmark · reworded every "approved venues only" line to public places the customer picks on a map (2026-12-26) · the owner asked for customers to choose the meeting place, so the old promise was no longer true */
+/* New look (2026-12-26, asked by the owner: a different theme, smoother motion, easier to use): grey page, white cards, floating tab bar, larger titles, still flat with no glass. Interactions studied in github.com/21ar/open-ui: 1946922286 (District, focus card), 1820973818 (Lights Out, card moves the map), 1382587954 (Airbnb, tab press). */
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css" layer(base);
@@ -25,7 +26,23 @@
 
 /* Composable component utilities (Tailwind v4 @utility, so variants and @apply work) */
 @utility wrap { @apply mx-auto w-full max-w-(--container) px-(--gutter); }
-@utility card { @apply rounded-card border border-rule bg-surface; }
+@utility card { @apply rounded-card bg-surface; }
+/* A list in one white card, a hairline between its rows; row-link is a row you can open */
+@utility rows { @apply divide-y divide-rule overflow-hidden rounded-card bg-surface; }
+@utility row-link { @apply flex items-center gap-3 px-4 py-3.5 transition-colors duration-(--dur-micro) hover:bg-paper active:bg-paper-2 focus-visible:-outline-offset-2; }
+/* The bar at the foot of a screen that holds its one main action */
+@utility bar { @apply fixed inset-x-0 bottom-0 z-30 mx-auto max-w-(--container) rounded-t-3xl bg-surface px-(--gutter) pt-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] shadow-float; }
+/* A row of cards that rests with one in the middle. The middle card is full size and its neighbours step back, tied to the finger. See components/rail.tsx */
+@utility rail {
+  @apply relative -mx-(--gutter) flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none];
+  padding-inline: calc(50% + var(--gutter) - var(--card) / 2);
+}
+@utility rail-card {
+  @apply relative w-(--card) shrink-0 cursor-pointer snap-center rounded-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus has-disabled:cursor-not-allowed;
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) { animation: focus linear both; animation-timeline: view(inline); }
+  }
+}
 @utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition-[color,background-color,box-shadow,scale] duration-(--dur-micro) ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100; }
 @utility btn-primary { @apply btn bg-teal text-accent-ink hover:bg-teal-700; }
 @utility btn-ghost { @apply btn bg-surface text-ink ring-1 ring-edge ring-inset hover:bg-paper-2; }
@@ -47,10 +64,37 @@
   @starting-style { &[open] { opacity: 0; translate: 0 12px; } &[open]::backdrop { opacity: 0; } }
 }
 @utility sheet {
-  @apply pane mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-(--container) overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 text-ink;
+  @apply pane mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-(--container) overflow-y-auto overscroll-contain rounded-t-[1.75rem] bg-surface p-5 text-ink;
   opacity: 1; translate: 0 100%; transition-duration: var(--dur-long); padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
   @starting-style { &[open] { opacity: 1; translate: 0 100%; } }
 }
+@keyframes focus { 0%, 100% { scale: var(--away, 0.86); } 50% { scale: 1; } }
+/* Explore's stage: it lies under the clear header and stays put while the list slides up over it. The city drifts from one end to the other as the row of objects is swiped. See app/explore/stage.tsx */
+@utility stage {
+  @apply sticky top-0 -mt-[calc(3.5rem+1px)] h-(--stage) overflow-clip transition-[background-color] duration-(--dur-long);
+  container-type: inline-size; timeline-scope: --city;
+}
+@utility stage-city {
+  @apply absolute bottom-0 left-0 h-[92%] w-auto max-w-none opacity-75;
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) { animation: drift linear both; animation-timeline: --city; }
+  }
+}
+@utility stage-rail {
+  --card: calc(var(--stage) - 14.5rem); --away: 0.62; /* what the header, a two-line title and the name tag leave free */
+  scroll-timeline: --city inline;
+  & > * { transform-origin: 50% 88%; }
+}
+@keyframes drift { to { translate: calc(100cqw + 2 * var(--gutter) - 100%); } } /* cqw leaves out the stage's own padding */
+/* The header's hairline shows only once the page has moved under it */
+@supports (animation-timeline: scroll()) { .site-header { animation: hairline linear both; animation-timeline: scroll(); animation-range: 0 24px; } }
+/* Over the stage the header is clear, and turns solid just before the list reaches it */
+@supports (animation-timeline: scroll()) { body:has([data-stage]) .site-header { animation: solid linear both; animation-timeline: scroll(); animation-range: calc(var(--stage) - 8rem) calc(var(--stage) - 5rem); } }
+/* The same over a profile's cover, which scrolls away with the page. No header on a companion's profile, so nothing to slide under there */
+.site-header ~ main [data-cover] { margin-top: calc(-3.5rem - 1px); }
+@supports (animation-timeline: scroll()) { body:has([data-cover]) .site-header { animation: solid linear both; animation-timeline: scroll(); animation-range: 1.5rem 4rem; } }
+@keyframes solid { from { background-color: transparent; border-color: transparent; } }
+@keyframes hairline { from { border-color: transparent; } }
 @keyframes arrive { from { opacity: 0; translate: 0 8px; } }
 /* Map credits stay readable but quiet; the engine sets them at the page's size otherwise */
 .maplibregl-ctrl-attrib { font-size: 0.6875rem; line-height: 1.5; }
@@ -64,8 +108,8 @@
 ::view-transition-group(.face) { z-index: 2; animation-duration: 280ms; animation-timing-function: var(--ease-out); }
 ::view-transition-group(app-header), ::view-transition-group(app-tabs) { z-index: 1; animation: none; }
 ::view-transition-old(.face), ::view-transition-new(.face) { animation-duration: 280ms; }
-::view-transition-old(app-header) { display: none; }
-::view-transition-new(app-header) { animation: none; }
+::view-transition-old(app-header), ::view-transition-old(app-tabs) { display: none; }
+::view-transition-new(app-header), ::view-transition-new(app-tabs) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-old(.screen) { animation: var(--dur-micro) ease-out both leave; }
 ::view-transition-new(.screen) { animation: var(--dur-short) ease-out both appear; }

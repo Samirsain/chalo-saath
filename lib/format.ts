@@ -21,6 +21,12 @@ export function timeOf(ts: number): string {
   return clock(d.getUTCHours(), d.getUTCMinutes());
 }
 
+/** "Today", "Tomorrow", "In 3 days", else the date. Counts days in India, not 24-hour spans. */
+export function dayWord(ts: number, now: number): string {
+  const n = Math.floor((ts + IST) / 864e5) - Math.floor((now + IST) / 864e5);
+  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 1 && n < 7 ? `In ${n} days` : dayParts(ts).join(' ');
+}
+
 export const span = (start: number, hours: number) => `${when(start)} to ${timeOf(start + hours * 36e5)}`;
 
 /** ₹ with Indian digit grouping (1,00,000). */

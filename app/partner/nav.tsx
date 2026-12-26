@@ -12,7 +12,7 @@ export function PartnerNav() {
   if (!me || path === '/partner/profile') return null;
   const approved = companionLive || !live; // the local design review has no approval step
   return (
-    <div className="flex items-center gap-3 border-b border-rule bg-surface px-(--gutter) py-3">
+    <div className="card mx-(--gutter) mt-1 flex items-center gap-3 px-4 py-3">
       <Avatar name={me.name} tint={me.tint} src={me.photo} size="size-10" />
       <p className="min-w-0 flex-1 truncate font-display text-lg font-semibold text-ink">{me.name}</p>
       {approved ? (

@@ -83,7 +83,7 @@ export function ProfileEditor({ open, onOpen }: { open: Section | ''; onOpen: (s
   );
 
   return (
-    <div className="divide-y divide-rule border-b border-rule">
+    <div className="rows mx-(--gutter) mt-4">
       <Row {...row('bio', 'user', 'Bio')}>{form('bio', <>
         <textarea className="field min-h-28 py-2 text-base" value={draft.bio} maxLength={400} onChange={e => set({ bio: e.target.value })} aria-label="Bio" aria-describedby="bio-left" placeholder="What an outing with you is like" />
         <p id="bio-left" className="mt-1 flex justify-between gap-3 text-xs text-muted"><span>No contact details, handles or links.</span><span className="tabular-nums">{draft.bio.length} of 400</span></p>

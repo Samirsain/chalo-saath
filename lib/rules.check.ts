@@ -1,6 +1,7 @@
 // Run: node lib/rules.check.ts   (Node 24 strips types natively)
 import assert from 'node:assert/strict';
 import { checkMessage, refundPercent, slotProblem, price, atIST, lapsed, indianMobile, istDay, weekday, startHours, placeProblem, km } from './rules.ts';
+import { dayWord } from './format.ts';
 
 const blocked = (s: string) => checkMessage(s).action === 'block';
 const flagged = (s: string) => checkMessage(s).action === 'flag';
@@ -80,5 +81,12 @@ assert.deepEqual(price(450, 2), { subtotal: 900, fee: 0, gst: 0, total: 900, net
 // a hotel whose name doesn't say so is known from the search
 assert.match(placeProblem('Juneja Palace', 'Hotel') ?? '', /hotel/);
 assert.equal(placeProblem('Emly Cafe', 'Cafe'), null);
+
+// days in words count India's midnights, not 24 hours
+const at = (d: number, h: number) => Date.UTC(2026, 11, d, h - 5, -30); // India time
+assert.equal(dayWord(at(26, 23), at(26, 1)), 'Today');
+assert.equal(dayWord(at(27, 1), at(26, 23)), 'Tomorrow');
+assert.equal(dayWord(at(29, 9), at(26, 23)), 'In 3 days');
+assert.equal(dayWord(at(25, 9), at(26, 9)), 'Fri 25 Dec');
 
 console.log('rules.check: all passed');

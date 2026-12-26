@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Good company for outings and events. Public places, clear prices.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#FCF4EE',
-    theme_color: '#037D70',
+    background_color: '#F1F4F3',
+    theme_color: '#F1F4F3',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

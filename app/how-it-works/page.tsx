@@ -44,7 +44,7 @@ export default async function HowItWorks({ searchParams }: PageProps<'/how-it-wo
         <div role="tablist" aria-label="Who is this for" className="inline-flex w-fit rounded-full bg-paper-2 p-1">
           {[['For customers', '/how-it-works', !forCompanions], ['For companions', '/how-it-works?for=companions', forCompanions]].map(([label, href, on]) => (
             <Link key={String(label)} role="tab" aria-selected={Boolean(on)} href={String(href)} scroll={false}
-              className={`inline-flex min-h-11 items-center rounded-full px-5 font-semibold whitespace-nowrap transition-colors duration-(--dur-micro) ${on ? 'bg-teal text-accent-ink' : 'text-ink hover:bg-paper-3'}`}>
+              className={`inline-flex min-h-11 items-center rounded-full px-5 font-semibold whitespace-nowrap transition-colors duration-(--dur-micro) ${on ? 'bg-surface text-ink shadow-thumb' : 'text-muted hover:text-ink'}`}>
               {label}
             </Link>
           ))}

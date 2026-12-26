@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Icon, type IconName } from '@/components/icons';
 import { PlaceMap } from '@/components/place';
+import { Rail } from '@/components/rail';
 import { ACTIVITIES, CITIES, VENUES, type ActivityKey, type Companion, type LngLat, type Spot } from '@/lib/data';
 import { fmtHour, km, placeProblem, slotProblem } from '@/lib/rules';
 import { CITY_AT, inCity, myPosition, nameAt, searchPlaces } from '@/lib/places';
@@ -46,10 +47,12 @@ export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNot
   const searching = words.length >= 2 && found?.q !== words;
   const ours = words.length >= 2 ? places.filter(p => !p.closed && p.name.toLowerCase().includes(words.toLowerCase())).map(({ id, name, area, at }): Spot => ({ venueId: id, name, area, at })) : [];
   const results = [...ours, ...(found && words.length >= 2 ? found.list.filter(f => !ours.some(o => km(o.at, f.at) < 0.15)) : [])].slice(0, 8);
-  // Under the map and as pins on it: the kind of place they are browsing, or our own suggestions.
+  // Cards over the map and pins on it: the kind of place they are browsing, or our own suggestions. Closed ones go last.
   const cards = browse
     ? (near?.kind === browse ? near.list : []).map(s => ({ id: s.name + s.at, name: s.name, sub: s.area || s.kind, icon: KIND_ICON[s.kind ?? ''] ?? 'pin', closed: false, on: spot?.at === s.at, to: s }))
-    : places.map(p => ({ id: p.id, name: p.name, sub: p.closed || (p.name.includes(p.area) ? p.kind : p.area), icon: KIND_ICON[p.kind] ?? 'pin', closed: !!p.closed, on: spot?.venueId === p.id, to: { venueId: p.id, name: p.name, area: p.area, at: p.at } as Spot }));
+    : places.map(p => ({ id: p.id, name: p.name, sub: p.closed || (p.name.includes(p.area) ? p.kind : p.area), icon: KIND_ICON[p.kind] ?? 'pin', closed: !!p.closed, on: spot?.venueId === p.id, to: { venueId: p.id, name: p.name, area: p.area, at: p.at } as Spot })).sort((a, b) => +a.closed - +b.closed);
+  const chosen = cards.find(p => p.on)?.id;
+  const called = !spot ? '' : naming && !spot.name ? 'Finding the name…' : spot.name || 'Name this place below';
 
   useEffect(() => {
     if (words.length < 2) return;
@@ -75,7 +78,8 @@ export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNot
   function choose(s: Spot) {
     asking.current?.abort();
     typed.current = false;
-    (document.activeElement as HTMLElement | null)?.blur(); // put the phone's keyboard away, so the flight can be seen
+    const typing = document.activeElement as HTMLElement | null;
+    if (typing?.matches('[type=search]')) typing.blur(); // put the phone's keyboard away, so the flight can be seen. A card keeps its focus, for the arrow keys.
     setNaming(false); setMsg(''); setQ(''); setFound(null); setSpot(s);
   }
 
@@ -109,9 +113,10 @@ export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNot
   const nameProblem = spot && !spot.venueId && !naming ? placeProblem(spot.name, spot.kind) : null;
   return (
     <>
-      <div className="relative -mx-(--gutter) h-[clamp(16rem,42dvh,26rem)] border-y border-rule">
+      <div className="relative h-[clamp(21rem,56dvh,31rem)] rounded-card">
         <PlaceMap centre={CITY_AT[c.city]} at={spot?.at} label={`Map of ${city}. Move it until the pin is on your meeting place.`}
-          pins={cards.filter(p => !p.closed && !p.on).map(p => ({ id: p.id, name: p.name, at: p.to.at }))}
+          chosen={chosen} name={called} foot={cards.length ? 84 : 0}
+          pins={cards.filter(p => !p.closed).map(p => ({ id: p.id, name: p.name, at: p.to.at }))}
           onPin={id => { const p = cards.find(x => x.id === id); if (p) choose(p.to); }}
           fit={browse && near?.kind === browse ? browse : undefined}
           onMove={limited ? undefined : at => void moved(at)} />
@@ -121,13 +126,13 @@ export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNot
               <label className="relative flex-1">
                 <span className="sr-only">Search for a public place in {city}</span>
                 <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" />
-                <input type="search" enterKeyHint="search" autoComplete="off" className="field min-h-12 pl-10 shadow-tile" placeholder={activity === 'event' ? 'Search the event’s venue' : 'Search any place'} value={q}
+                <input type="search" enterKeyHint="search" autoComplete="off" className="field min-h-12 rounded-full border-transparent pl-10 shadow-tile hover:border-transparent" placeholder={activity === 'event' ? 'Search the event’s venue' : 'Search any place'} value={q}
                   onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && results[0]) { e.preventDefault(); choose(results[0]); } else if (e.key === 'Escape') setQ(''); }} />
               </label>
-              <button type="button" onClick={locate} disabled={locating} aria-label="Use my location" className="grid size-12 shrink-0 place-items-center rounded-xl border border-edge bg-surface text-teal-700 shadow-tile hover:bg-paper-2 disabled:opacity-70"><Icon name="locate" className={`size-6 ${locating ? 'animate-pulse' : ''}`} /></button>
+              <button type="button" onClick={locate} disabled={locating} aria-label="Use my location" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-teal-700 shadow-tile hover:bg-paper-2 disabled:opacity-70"><Icon name="locate" className={`size-6 ${locating ? 'animate-pulse' : ''}`} /></button>
             </div>
             {words.length >= 2 && (
-              <div className="enter mt-1.5 max-h-80 overflow-y-auto overscroll-contain rounded-xl border border-rule bg-surface shadow-tile">
+              <div className="enter mt-1.5 max-h-80 overflow-y-auto overscroll-contain rounded-2xl bg-surface shadow-float">
                 <ul>
                   {results.map(r => (
                     <li key={r.name + r.at} className="border-b border-rule last:border-0">
@@ -145,42 +150,40 @@ export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNot
             )}
           </div>
         )}
-        {(spot || !limited) && !words && <p role="status" key={spot ? spot.at.join() : ''} className="enter pointer-events-none absolute bottom-13 left-3 z-10 max-w-[70%] truncate rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-accent-ink">{!spot ? 'Search, or tap the map' : naming && !spot.name ? 'Finding the name…' : spot.name || 'Name this place below'}</p>}
+        <p role="status" className="sr-only">{called && `Meeting place: ${called}`}</p>
+        {/* Swipe to a place and the map flies there; tap a pin and its card comes to the middle */}
+        {cards.length > 0 && (
+          <div className="absolute inset-x-0 bottom-3 z-10 overflow-clip px-(--gutter) [overflow-clip-margin:4px]">
+            <Rail key={browse} label={limited ? `${c.name} meets only at these places` : browse ? 'Places nearby' : 'Well-known places'} className="gap-2 [--card:min(16.5rem,74vw)]"
+              items={cards} value={chosen} onPick={p => choose(p.to)}>
+              {(p, on) => (
+                <span className={`flex h-18 items-center gap-3 rounded-2xl px-3.5 shadow-tile transition-colors duration-(--dur-short) ${on ? 'bg-deep text-accent-ink' : p.closed ? 'bg-paper-2 text-muted' : 'bg-surface text-ink'}`}>
+                  <Icon name={on ? 'check' : p.icon} className={`size-6 shrink-0 ${on ? '' : p.closed ? 'text-muted' : 'text-teal'}`} />
+                  <span className="min-w-0 leading-tight"><span className="block truncate font-semibold">{p.name}</span><span className={`block truncate text-sm ${on ? 'text-accent-ink/80' : 'text-muted'}`}>{p.sub}</span></span>
+                </span>
+              )}
+            </Rail>
+          </div>
+        )}
       </div>
 
+      {!spot && <p className="mt-3 text-sm text-ink-2">{limited ? `${c.name} meets only at these places. Swipe the cards or tap a pin.` : 'Swipe the cards, tap a pin, or search for any public place.'}</p>}
       {msg && <p role="alert" className="enter mt-3 text-sm text-error">{msg}</p>}
 
       {!limited && (
         <div role="group" aria-label="Browse places by kind" className="-mx-(--gutter) mt-3 flex gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]">
           {BROWSE.map(([label, kind]) => (
             <button key={kind} type="button" aria-pressed={browse === kind} onClick={() => look(kind)}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold ring-1 ring-inset transition-colors duration-(--dur-short) ${browse === kind ? 'bg-teal text-accent-ink ring-teal' : 'bg-surface text-ink ring-edge hover:bg-paper-2'}`}>{label}</button>
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold ring-1 ring-inset transition-colors duration-(--dur-short) ${browse === kind ? 'bg-deep text-accent-ink ring-deep' : 'bg-surface text-ink ring-transparent hover:bg-paper-2'}`}>{label}</button>
           ))}
         </div>
       )}
       {browse && !cards.length && <p role="status" className="mt-4 text-sm text-ink-2">{near?.kind !== browse ? 'Looking nearby…' : near.failed ? 'Search isn’t working right now. Tap the map instead.' : 'We don’t know any here yet. Tap the map to choose the place yourself.'}</p>}
 
-      {cards.length > 0 && (
-        <fieldset className="mt-3 min-w-0">
-          <legend className="label">{limited ? `${c.name} meets only at these places` : browse ? `${cards.length} nearby` : 'Or pick a well-known place'}</legend>
-          <div className="-mx-(--gutter) flex gap-2 overflow-x-auto px-(--gutter) pb-1 [scrollbar-width:none]">
-            {cards.map(p => {
-              const on = p.on;
-              return (
-                <button key={p.id} type="button" aria-pressed={on} disabled={p.closed} onClick={() => choose(p.to)}
-                  className={`flex min-h-12 max-w-64 shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors duration-(--dur-short) focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:bg-paper-2 ${on ? 'border-teal bg-teal-50' : 'border-rule bg-surface enabled:hover:border-edge'}`}>
-                  <Icon name={on ? 'check' : p.icon} className={`size-5 shrink-0 ${p.closed ? 'text-muted' : 'text-teal'}`} />
-                  <span className="min-w-0 text-sm leading-tight"><span className={`block truncate font-semibold ${p.closed ? 'text-muted' : 'text-ink'}`}>{p.name}</span><span className="block truncate text-muted">{p.sub}</span></span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
       {limited && places.length === 0 && <p className="mt-4 rounded-lg bg-paper-2 p-4 text-sm text-ink-2">{c.name} has no meeting place set for now. Ask a question on their profile, or choose another companion.</p>}
 
       {spot ? (
-        <div className="enter mt-5 space-y-4">
+        <div className="enter card mt-4 space-y-4 p-4">
           {spot.venueId ? (
             <p className="flex gap-2.5"><Icon name="pin" className="mt-0.5 size-5 shrink-0 text-marigold-ink" /><span><span className="block font-semibold text-ink">{spot.name}</span>{!spot.name.includes(spot.area) && <span className="block text-sm text-muted">{spot.area}</span>}</span></p>
           ) : (

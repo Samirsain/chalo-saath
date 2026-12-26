@@ -30,7 +30,7 @@ export function AskQuestion({ id, name }: { id: string; name: string }) {
   }
 
   return (
-    <section aria-labelledby="ask">
+    <section className="card p-4" aria-labelledby="ask">
       <h2 id="ask" className="text-title">Ask {name} a question</h2>
       <p className="mt-1 text-sm text-muted">About the activity only. Up to {PRE_BOOKING_QUESTIONS} short messages, text only.</p>
       {sent.length > 0 && (
@@ -73,8 +73,8 @@ export function BookBar({ id, name, from, paused }: { id: string; name: string; 
     : paused ? [`${name} isn’t taking bookings right now`, null]
     : [`From ${inr(from)} an hour`, <Link key="a" href={`/book/${id}`} transitionTypes={['nav-forward']} className="btn-primary min-h-12">Book {name}</Link>];
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-(--container) border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
-      <div className="wrap flex min-h-18 items-center gap-4 py-3">
+    <div className="bar">
+      <div className="flex min-h-12 items-center gap-4">
         <p className="min-w-0 flex-1 font-semibold text-ink tabular-nums">{line}</p>
         {action}
       </div>
