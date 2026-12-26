@@ -13,7 +13,7 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   /* Brand: teal and marigold sampled from the owner's logo, on a cool grey page with white cards.
-     One meaning each: deep teal = chosen, teal = the next step, marigold = a place or a star. The landing page keeps its cream (landing.css). */
+     One meaning each: deep teal = chosen, teal = the next step, marigold = a place or a star. */
   --color-paper: oklch(96.4% 0.004 190);
   --color-paper-2: oklch(92.8% 0.007 190);
   --color-paper-3: oklch(89.5% 0.009 190);

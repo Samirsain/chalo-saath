@@ -15,6 +15,19 @@ export function Thing({ k, className = '', sizes, preload }: { k: ThingKey; clas
   return <Image src={`/images/explore/${k}.webp`} alt="" width={720} height={720} sizes={sizes} preload={preload} className={`object-contain ${className}`} />;
 }
 
+/** An object standing on the ground with its name tag, as wide as --card. Used in a Rail. */
+export function ThingStand({ k, name, on, preload }: { k: ThingKey; name: string; on: boolean; preload?: boolean }) {
+  return (
+    <span className="flex flex-col items-center">
+      <span className="relative grid size-(--card) place-items-center">
+        <span aria-hidden="true" className="absolute inset-x-[12%] bottom-0 h-[9%] rounded-[50%] bg-ink/15" />
+        <Thing k={k} sizes="300px" preload={preload} className="relative mb-[3%] size-[97%]" />
+      </span>
+      <span className={`relative -mt-3 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap shadow-thumb transition-colors duration-(--dur-short) ${on ? 'bg-deep text-accent-ink' : 'bg-surface text-ink'}`}>{name}</span>
+    </span>
+  );
+}
+
 /** The object on its own sky, for lists. */
 export function ThingTile({ k, className = 'size-20 rounded-2xl' }: { k: ThingKey; className?: string }) {
   return <span aria-hidden="true" className={`grid shrink-0 place-items-center overflow-hidden ${className}`} style={{ backgroundColor: SKY[k] }}><Thing k={k} sizes="120px" className="size-[82%]" /></span>;

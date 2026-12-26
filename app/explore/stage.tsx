@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import { Icon } from '@/components/icons';
 import { Rail } from '@/components/rail';
-import { SKY, Thing, type ThingKey } from '@/components/scene';
+import { SKY, ThingStand, type ThingKey } from '@/components/scene';
 import { ACTIVITIES, ACTIVITY_KEYS, CITIES, type ActivityKey, type CityKey } from '@/lib/data';
 
 type Pick = ActivityKey | '';
@@ -37,15 +37,7 @@ export function Stage({ city, value, onPick, onCity, filter }: { city: CityKey; 
       <h1 key={now} className="enter relative text-display-s">{SAY[now]}</h1>
       <div className="absolute inset-x-0 bottom-9 px-(--gutter)">
         <Rail label="Activity" className="stage-rail" items={PICKS} value={now} onPick={p => onPick(p.key)}>
-          {(p, on) => (
-            <span className="flex flex-col items-center">
-              <span className="relative grid size-(--card) place-items-center">
-                <span aria-hidden="true" className="absolute inset-x-[12%] bottom-0 h-[9%] rounded-[50%] bg-ink/15" />
-                <Thing k={p.id} sizes="260px" preload={on} className="relative mb-[3%] size-[97%]" />
-              </span>
-              <span className={`relative -mt-3 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap shadow-thumb transition-colors duration-(--dur-short) ${on ? 'bg-deep text-accent-ink' : 'bg-surface text-ink'}`}>{p.name}</span>
-            </span>
-          )}
+          {(p, on) => <ThingStand k={p.id} name={p.name} on={on} preload={on} />}
         </Rail>
       </div>
     </section>

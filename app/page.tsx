@@ -1,7 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Icon, type IconName } from '@/components/icons';
-import { Questions, ScrollMotion } from '@/components/landing';
+import { Hero, Questions, ScrollMotion } from '@/components/landing';
+import { SKY, type ThingKey } from '@/components/scene';
 import { Avatar } from '@/components/ui';
 import { ACTIVITIES, ACTIVITY_KEYS } from '@/lib/data';
 import './landing.css';
@@ -14,10 +15,11 @@ const PROMISES: { icon: IconName; title: string; text: string; answer: string }[
   { icon: 'wallet', title: 'Pay at the meetup', text: 'Nothing paid in advance', answer: 'q-cost' },
 ];
 
-const STEPS = [
-  { img: '/images/how/step-1-choose-activity.webp', title: 'Choose an activity', text: 'Chai and conversation, a heritage walk, a plus-one for a wedding, shopping help or a gym partner.', alt: 'A young man on his phone choosing between activity icons: chai, shoes, shopping, gym and a marigold garland' },
-  { img: '/images/how/step-2-book-verified-companion.webp', title: 'Book a companion', text: 'Pick a time and a public place on the map. Nothing is paid now; your companion confirms within 6 hours.', alt: 'A phone showing a verified companion profile with a booking button' },
-  { img: '/images/how/step-3-meet-in-public.webp', title: 'Meet in a public place', text: 'Check in with a 4-digit start code. The outing ends on time, and you both rate it.', alt: 'Two people greeting each other with namaste outside a busy cafe' },
+// Real screens of the app, with sample names (public/images/landing). Take them again when those screens change.
+const STEPS: { img: string; sky: ThingKey; title: string; text: string; alt: string }[] = [
+  { img: 'choose', sky: 'cafe', title: 'Choose an activity', text: 'Chai, a heritage walk, a wedding plus-one, shopping help or a gym partner.', alt: 'The Explore screen: a big cup of chai in front of Jaipur, with companions for a cafe outing below' },
+  { img: 'place', sky: 'sports', title: 'Book a time and place', text: 'Pick any public place on the map. Your companion confirms within 6 hours.', alt: 'The booking screen: a map with a pin on Central Park' },
+  { img: 'meet', sky: 'walk', title: 'Meet in public', text: 'Check in with a 4-digit code. It ends on time, and you both rate it.', alt: 'The outing screen: a city walk tomorrow at 10am, with a start code to show when you meet' },
 ];
 
 const SAFETY: [IconName, string][] = [
@@ -37,6 +39,9 @@ const FAQ = [
 ];
 
 const FIND = '/signin?next=/explore';
+const WAYS = (['shopping', 'sports', 'cafe', 'everyone', 'walk', 'event', 'practice'] as const).map(id => id === 'everyone' ? { id, name: 'Everyone', href: FIND } : { id, name: ACTIVITIES[id].short, href: `/signin?next=${encodeURIComponent(`/explore?activity=${id}`)}` });
+// The row of objects starts on its middle one. This puts it there before the first paint; components/rail.tsx takes over from it.
+const MIDDLE = `try{const r=document.querySelector('.hero-rail'),c=r.querySelector(':checked').parentNode;r.scrollLeft=c.offsetLeft+c.offsetWidth/2-r.clientWidth/2}catch{}`;
 // Someone with a saved session goes straight into the app, before the landing page is painted. A sign-in link (it has a hash) is left to load first.
 const SKIP = `try{if(!location.hash&&localStorage.getItem('sb-${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://example.supabase.co').hostname.split('.')[0]}-auth-token')){document.documentElement.style.visibility='hidden';location.replace('/explore')}}catch{}`;
 
@@ -46,125 +51,113 @@ export default function Home() {
     <div data-landing>
       <script dangerouslySetInnerHTML={{ __html: SKIP }} />
 
-      <section className="wrap grid items-center gap-7 pt-6 pb-12 wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] wide:gap-8 wide:pt-12 wide:pb-16">
-        <div className="hero-copy">
-          <h1 className="text-display">Good company for the places you want to go</h1>
-          <p className="lead mt-4 max-w-[34ch] text-ink-2 wide:mt-7">Reviewed companions, public places, clear prices. Now in Jaipur.</p>
-          <div id="hero-ways" className="mt-7 flex flex-wrap gap-3 wide:mt-9">
-            {/* Not fetched ahead: the sign-in screen brings the whole Supabase client, which would slow the first paint. The links further down fetch it once you scroll. */}
-            <Link href={FIND} prefetch={false} className="btn-primary min-h-13 flex-[1_1_220px] px-7 wide:flex-none">Find a companion</Link>
-            <Link href="/signin?next=/partner" prefetch={false} className="btn-ghost min-h-13 flex-[1_1_220px] px-7 wide:flex-none">Become a companion</Link>
-          </div>
-        </div>
-        <div className="hero-stage"><HeroArt /></div>
-      </section>
+      <Hero items={WAYS} />
+      <script dangerouslySetInnerHTML={{ __html: MIDDLE }} />
 
-      {/* The four promises, each a way to its answer */}
-      <section className="wrap" aria-label="Our safety promises">
-        <ul className="grid grid-cols-2 gap-3 wide:grid-cols-4 wide:gap-4">
-          {PROMISES.map(p => (
-            <li key={p.title} data-rv="">
-              <a href={`#${p.answer}`} className="flex h-full flex-col gap-3 rounded-[1.25rem] bg-surface p-4 shadow-tile transition-[scale] duration-500 ease-spring active:scale-[0.97] active:duration-100 wide:flex-row wide:items-center wide:p-5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal-50 text-teal"><Icon name={p.icon} className="size-5" /></span>
-                <span className="min-w-0">
-                  <span className="block text-[0.9375rem] leading-tight font-semibold text-ink">{p.title}</span>
-                  <span className="mt-1 block text-sm leading-snug text-muted">{p.text}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* How it works: the real booking sequence */}
-      <section id="how" className="wrap py-(--band-pad)">
-        <div className="mb-9 flex flex-wrap items-end justify-between gap-x-8 gap-y-2 md:mb-12">
-          <h2>Three steps to a good outing</h2>
-          <Link href="/how-it-works" className="group inline-flex min-h-11 items-center gap-1.5 font-semibold text-teal-700">
-            Full details for customers and companions<Icon name="arrow" className="size-4 transition-transform duration-(--dur-long) ease-soft group-hover:translate-x-1" />
-          </Link>
-        </div>
-        <div id="steps" className="relative">
-          <ol className="in-turn grid gap-(--step-gap) [--step-gap:2.5rem] md:grid-cols-3 md:[--step-gap:1.5rem] wide:[--step-gap:2.5rem]">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="step relative grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 md:grid-cols-1 md:content-start md:gap-y-6">
-                <span className="step-num relative z-(--z-base) grid size-14 place-items-center rounded-full font-display text-[1.375rem] font-bold tabular-nums" aria-hidden="true">{i + 1}</span>
-                <div>
-                  <Image src={s.img} alt={s.alt} data-rv="" width={800} height={800} sizes="(min-width: 1200px) 360px, (min-width: 768px) 31vw, 300px" className="stand aspect-square w-full max-w-75 rounded-[1.25rem] bg-cream object-cover shadow-tile md:max-w-none" />
-                  <h3 className="mt-5">{s.title}</h3>
-                  <p className="mt-2 max-w-[40ch] text-ink-2">{s.text}</p>
-                </div>
+      {/* Everything else is one sheet that slides up over the city */}
+      <div id="page" className="relative z-(--z-base) -mt-8 rounded-t-[2rem] bg-paper">
+        {/* The four promises, each a way to its answer */}
+        <section className="wrap pt-5 wide:pt-8" aria-label="Our safety promises">
+          <ul className="grid grid-cols-2 gap-2.5 wide:grid-cols-4 wide:gap-4">
+            {PROMISES.map(p => (
+              <li key={p.title}>
+                <a href={`#${p.answer}`} className="card flex h-full flex-col gap-3 p-4 transition-[scale] duration-(--dur-short) ease-out active:scale-[0.97] wide:p-6">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-teal-50 text-teal"><Icon name={p.icon} className="size-5.5" /></span>
+                  <span className="min-w-0">
+                    <span className="block leading-tight font-semibold text-ink">{p.title}</span>
+                    <span className="mt-1 block text-sm leading-snug text-muted">{p.text}</span>
+                  </span>
+                </a>
               </li>
             ))}
-          </ol>
-          <Pin className="step-pin" />
-        </div>
-      </section>
+          </ul>
+        </section>
 
-      {/* Activities: a menu on phones, pictures on wider screens */}
-      <section className="wrap pb-(--band-pad)">
-        <h2>Book an activity, not a person</h2>
-        <ul className="in-turn mt-6 grid md:mt-9 md:grid-cols-3 md:gap-5">
-          {ACTIVITY_KEYS.map(k => (
-            <li key={k} className="border-t border-rule last:border-b md:border-0 md:last:border-0">
-              <div data-rv="" className="stand stand-wide md:h-full">
-              <Link href={`/signin?next=${encodeURIComponent(`/explore?activity=${k}`)}`}
-                className="group grid min-h-19 grid-cols-[4.75rem_minmax(0,1fr)_auto] items-center gap-4 py-3.5 transition-[scale,translate] duration-500 ease-spring active:scale-[0.985] active:duration-100 md:flex md:h-full md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-3xl md:bg-surface md:py-0 md:shadow-tile md:hover:-translate-y-0.5">
-                <span className="block aspect-[4/3] overflow-hidden rounded-[0.875rem] bg-cream md:rounded-none">
-                  {ACTIVITIES[k].art
-                    ? <Image src={ACTIVITIES[k].art} alt={ACTIVITIES[k].artAlt ?? ''} width={1000} height={750} sizes="(min-width: 1200px) 374px, (min-width: 768px) 32vw, 76px" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
-                    : <span className="grid size-full place-items-center bg-marigold-50 text-marigold-ink"><Icon name={k} className="size-6" /></span>}
-                </span>
-                <span className="min-w-0 md:p-5">
-                  <span className="block font-display text-[1.0625rem] leading-tight font-bold text-ink group-hover:text-teal-700 md:text-title">{ACTIVITIES[k].label}</span>
-                  <span className="mt-1 block text-[0.9375rem] leading-snug text-muted">{ACTIVITIES[k].blurb}</span>
-                </span>
-                <Icon name="chevron" className="size-4.5 text-muted md:hidden" />
-              </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Safety: the page's one dark section, so it is the loudest */}
-      <section id="safety" className="on-dark overflow-clip bg-band py-(--band-pad) text-accent-ink/90">
-        <div className="wrap grid items-center gap-14 wide:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] wide:gap-16">
-          <div>
-            <h2 className="text-accent-ink">We keep every outing public</h2>
-            <p className="lead mt-4 max-w-[46ch] text-accent-ink/80">Every rule is built into the app, not left to chance. A suspicious booking is cancelled even if it costs us money.</p>
-            <ul className="mt-8 divide-y divide-accent-ink/12 border-y border-accent-ink/12">
-              {SAFETY.map(([icon, text]) => (
-                <li key={text} data-rv="" className="flex items-center gap-4 py-4">
-                  <span className={`grid size-10 shrink-0 place-items-center rounded-full ${icon === 'sos' ? 'bg-error text-accent-ink' : 'bg-accent-ink/10 text-teal-100'}`}><Icon name={icon} className="size-5" /></span>{text}
+        {/* How it works: one phone stays put while its screen and the words change (landing.css) */}
+        <section id="how" className="wrap pt-(--band-pad)">
+          <h2 className="text-center">Three steps to a good outing</h2>
+          <div className="steps mt-7 wide:mt-10">
+            <ol>
+              {STEPS.map((s, i) => (
+                <li key={s.img} className="step" style={{ backgroundColor: SKY[s.sky] }}>
+                  <Image src="/images/explore/bg-jaipur.webp" alt="" width={1536} height={1024} sizes="(min-width: 740px) 100vw, 740px" className="step-city" />
+                  <div className="step-copy">
+                    <span className="grid size-9 place-items-center rounded-full bg-deep font-semibold text-accent-ink tabular-nums" aria-hidden="true">{i + 1}</span>
+                    <h3 className="mt-3 text-2xl leading-tight font-bold tracking-display wide:mt-5 wide:text-[2.5rem]">{s.title}</h3>
+                    <p className="mt-2 max-w-[34ch] text-ink-2 wide:mt-4 wide:text-lead">{s.text}</p>
+                  </div>
+                  <Phone className="step-phone"><Image src={`/images/landing/${s.img}.webp`} alt={s.alt} width={780} height={1600} sizes="(min-width: 900px) 360px, 260px" className="h-auto w-full rounded-[2.1rem]" /></Phone>
                 </li>
               ))}
-            </ul>
-            <Link href="/safety" className="btn mt-8 min-h-13 px-7 text-accent-ink ring-1 ring-accent-ink/35 ring-inset hover:bg-accent-ink/10">Read the full safety rules</Link>
+            </ol>
           </div>
-          <OutingPhone />
-        </div>
-      </section>
+          <p className="mt-4 flex flex-wrap items-center justify-between gap-x-6 text-sm text-muted">Real screens, sample names.
+            <Link href="/how-it-works" className="group inline-flex min-h-11 items-center gap-1.5 text-base font-semibold text-teal-700">
+              Full details<span className="sr-only"> for customers and companions</span><Icon name="arrow" className="size-4 transition-transform duration-(--dur-long) ease-soft group-hover:translate-x-1" />
+            </Link>
+          </p>
+        </section>
 
-      <section id="questions" className="wrap grid gap-8 py-(--band-pad) wide:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] wide:gap-16">
-        <div className="wide:sticky wide:top-28 wide:self-start">
-          <h2>Questions</h2>
-          <p className="lead mt-3 max-w-[30ch] text-ink-2">Straight answers on safety, money and what an outing is.</p>
-        </div>
-        <Questions items={FAQ} />
-      </section>
+        {/* Activities: a row to swipe on phones, a wall of pictures on wider screens */}
+        <section className="wrap py-(--band-pad)">
+          <h2 className="text-center">Book an activity, not a person</h2>
+          <ul className="acts rail mt-7 wide:mt-10">
+            {ACTIVITY_KEYS.map(k => (
+              <li key={k} className="act rail-card">
+                <Link href={`/signin?next=${encodeURIComponent(`/explore?activity=${k}`)}`} className="group card flex h-full flex-col overflow-hidden transition-[scale] duration-(--dur-short) ease-out active:scale-[0.98]">
+                  <span className="block aspect-[4/3] overflow-hidden bg-cream">
+                    {ACTIVITIES[k].art && <Image src={ACTIVITIES[k].art} alt={ACTIVITIES[k].artAlt ?? ''} width={1000} height={750} sizes="(min-width: 1200px) 390px, (min-width: 900px) 32vw, 380px" className="act-art h-full max-w-none object-cover" />}
+                  </span>
+                  <span className="block p-5">
+                    <span className="block text-title leading-tight font-semibold text-ink group-hover:text-teal-700">{ACTIVITIES[k].label}</span>
+                    <span className="mt-1 block text-[0.9375rem] leading-snug text-muted">{ACTIVITIES[k].blurb}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      {/* The last word: the same way in */}
-      <section className="wrap pb-(--band-pad)">
-        <div id="end" data-rv="" className="relative grid items-center gap-6 rounded-[2rem] bg-teal-50 p-7 wide:grid-cols-[minmax(0,1fr)_auto] wide:p-14">
-          <Pin className="end-pin absolute right-9 bottom-full -mb-1.5 w-11 wide:right-28 wide:w-14" />
-          <div>
-            <h2>Ready when you are</h2>
-            <p className="lead mt-3 max-w-[42ch] text-ink-2">Sign in with Google or your email. It’s free, and you pay only at the meetup.</p>
+        {/* Safety: the same city after dark, the page's one dark section, so it is the loudest */}
+        <section id="safety" className="on-dark relative overflow-clip rounded-[2rem] bg-band py-(--band-pad) text-accent-ink/90">
+          <Image src="/images/explore/bg-jaipur.webp" alt="" width={1536} height={1024} sizes="(min-width: 740px) 100vw, 740px" className="night-city" />
+          <div className="wrap relative grid items-center gap-14 wide:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] wide:gap-16">
+            <div>
+              <h2 className="text-accent-ink">We keep every outing public</h2>
+              <p className="lead mt-4 max-w-[46ch] text-accent-ink/80">Every rule is built into the app, not left to chance. A suspicious booking is cancelled even if it costs us money.</p>
+              <ul className="mt-8 grid gap-2.5">
+                {SAFETY.map(([icon, text]) => (
+                  <li key={text} data-rv="" className="flex items-center gap-4 rounded-card bg-deep p-4">
+                    <span className={`grid size-10 shrink-0 place-items-center rounded-full ${icon === 'sos' ? 'bg-error text-accent-ink' : 'bg-accent-ink/10 text-teal-100'}`}><Icon name={icon} className="size-5" /></span>{text}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/safety" className="btn mt-6 min-h-13 bg-accent-ink px-7 text-ink hover:bg-teal-100">Read the full safety rules</Link>
+            </div>
+            <OutingPhone />
           </div>
-          <Link href={FIND} className="btn-primary min-h-13 px-7">Find a companion</Link>
-        </div>
-      </section>
+        </section>
+
+        <section id="questions" className="wrap grid gap-6 py-(--band-pad) wide:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] wide:gap-16">
+          <div className="wide:sticky wide:top-28 wide:self-start">
+            <h2>Questions</h2>
+            <p className="lead mt-3 max-w-[30ch] text-ink-2">Straight answers on safety, money and what an outing is.</p>
+          </div>
+          <Questions items={FAQ} />
+        </section>
+
+        {/* The last word: the two friends are already on their way */}
+        <section className="wrap pb-(--band-pad)">
+          <div id="end" className="grid items-center overflow-clip rounded-[2rem] bg-[#fbf6f0] wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+            <div className="p-7 pb-2 wide:p-14">
+              <h2>Ready when you are</h2>
+              <p className="lead mt-3 max-w-[36ch] text-ink-2">Sign in with Google or your email. It’s free, and you pay only at the meetup.</p>
+              <Link href={FIND} className="btn-primary mt-6 min-h-13 w-full px-7 wide:w-auto">Find a companion</Link>
+            </div>
+            <FriendsArt />
+          </div>
+        </section>
+      </div>
 
       <ScrollMotion href={FIND} label="Find a companion" />
     </div>
@@ -172,10 +165,10 @@ export default function Home() {
 }
 
 /** The owner's art at full size, with its map pin and trail redrawn on top so they can move. Same 1122 x 832 grid as the picture. */
-function HeroArt() {
+function FriendsArt() {
   return (
-    <div className="hero-art relative -mx-(--gutter) aspect-[1122/832] wide:mx-0 wide:-mr-10">
-      <Image src="/images/hero/chalo-saath-hero-landing.webp" alt="Two friends walking through Jaipur’s pink city with a map, past a busy chai cafe" width={1122} height={832} sizes="(min-width: 1200px) 670px, (min-width: 900px) 55vw, 100vw" className="size-full object-cover" preload fetchPriority="high" />
+    <div className="friends relative aspect-[1122/832]">
+      <Image src="/images/hero/chalo-saath-hero-landing.webp" alt="Two friends walking through Jaipur’s pink city with a map, past a busy chai cafe" width={1122} height={832} sizes="(min-width: 1200px) 640px, (min-width: 900px) 55vw, 100vw" className="size-full object-cover" />
       <svg viewBox="0 0 1122 832" className="absolute inset-0 size-full" aria-hidden="true" fill="none" strokeLinecap="round">
         <mask id="trail" maskUnits="userSpaceOnUse" x="440" y="190" width="130" height="170"><path className="trail" pathLength={1} d={TRAIL} stroke="#fff" strokeWidth="18" /></mask>
         <path d={TRAIL} className="stroke-teal" strokeWidth="5.5" strokeLinecap="butt" strokeDasharray="13 10" mask="url(#trail)" />
@@ -189,20 +182,13 @@ function HeroArt() {
 const PIN = 'M535 199 501 151a47 47 0 1 1 80 0l-34 48q-6 7-12 0ZM541 101a23 23 0 1 0 0 46 23 23 0 0 0 0-46Z';
 const TRAIL = 'M508 333C480 326 466 304 467.5 287 470 262 495 256 510 246 525 237 534 228 538 216';
 
-/** The hero's pin again: it goes with you from step to step and is waiting at the end. */
-function Pin({ className }: { className: string }) {
-  return (
-    <svg viewBox="494 78 94 126" className={className} aria-hidden="true">
-      <circle cx="541" cy="124" r="26" className="fill-surface" />
-      <path className="fill-marigold" fillRule="evenodd" d={PIN} />
-    </svg>
-  );
-}
+/** A plain phone around a screen. */
+const Phone = ({ className = '', ...rest }: React.HTMLAttributes<HTMLDivElement>) => <div className={`rounded-[2.6rem] bg-ink p-2 shadow-[0_24px_60px_oklch(21%_0.02_190/0.28)] ${className}`} {...rest} />;
 
 /** A picture of the real outing screen (app/outings/[id]) half-way through. Sample names; nothing in it works. */
 function OutingPhone() {
   return (
-    <div role="img" aria-label="The app during an outing: a quiet “All good?” check and an SOS button at the bottom of the screen" data-rv="" className="phone stand mx-auto w-full max-w-75 rounded-[2.75rem] bg-ink p-2.5 shadow-[0_30px_60px_oklch(15%_0.03_190/0.45)] ring-1 ring-accent-ink/15 ring-inset">
+    <div role="img" aria-label="The app during an outing: a quiet “All good?” check and an SOS button at the bottom of the screen" data-rv="" className="phone mx-auto w-full max-w-75 rounded-[2.75rem] bg-ink p-2.5 shadow-[0_30px_60px_oklch(15%_0.03_190/0.45)] ring-1 ring-accent-ink/15 ring-inset">
       <div aria-hidden="true" className="relative flex aspect-[9/18.5] flex-col rounded-[2.2rem] bg-paper px-4 pt-13 pb-5 text-xs text-ink-2">
         <span className="absolute top-3 left-1/2 h-6 w-21 -translate-x-1/2 rounded-full bg-ink" />
         <div className="flex items-start gap-2.5">

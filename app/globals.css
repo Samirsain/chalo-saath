@@ -11,6 +11,7 @@
 /* Landing page redesign (2026-12-19, from the owner's handoff): / alone is a full-width page with its own scale and motion in app/landing.css; the app and info screens keep the phone column. The links block above the footer is gone, as the footer has the same links. */
 /* Hallmark · reworded every "approved venues only" line to public places the customer picks on a map (2026-12-26) · the owner asked for customers to choose the meeting place, so the old promise was no longer true */
 /* New look (2026-12-26, asked by the owner: a different theme, smoother motion, easier to use): grey page, white cards, floating tab bar, larger titles, still flat with no glass. Interactions studied in github.com/21ar/open-ui: 1946922286 (District, focus card), 1820973818 (Lights Out, card moves the map), 1382587954 (Airbnb, tab press). */
+/* Landing page, same look (2026-12-26, asked by the owner): it drops the cream paper, the numbered line and the tilting pictures for the drawn city, one pinned phone with real app screens, and white cards. Studied: 3267399674 (Subframe, pinned device), 1929686511 (Air India, picture moves inside its card). */
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css" layer(base);
