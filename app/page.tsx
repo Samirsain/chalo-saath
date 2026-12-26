@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Icon, type IconName } from '@/components/icons';
 import { Hero, Questions, ScrollMotion } from '@/components/landing';
-import { SKY, type ThingKey } from '@/components/scene';
+import { CITY_SIZES, SKY, type ThingKey } from '@/components/scene';
 import { Avatar } from '@/components/ui';
 import { ACTIVITIES, ACTIVITY_KEYS } from '@/lib/data';
 import './landing.css';
@@ -80,7 +80,7 @@ export default function Home() {
             <ol>
               {STEPS.map((s, i) => (
                 <li key={s.img} className="step" style={{ backgroundColor: SKY[s.sky] }}>
-                  <Image src="/images/explore/bg-jaipur.webp" alt="" width={1536} height={1024} sizes="(min-width: 740px) 100vw, 740px" className="step-city" />
+                  <Image src="/images/explore/bg-jaipur.webp" alt="" width={1536} height={1024} sizes={CITY_SIZES} className="step-city" />
                   <div className="step-copy">
                     <span className="grid size-9 place-items-center rounded-full bg-deep font-semibold text-accent-ink tabular-nums" aria-hidden="true">{i + 1}</span>
                     <h3 className="mt-3 text-2xl leading-tight font-bold tracking-display wide:mt-5 wide:text-[2.5rem]">{s.title}</h3>
@@ -120,7 +120,7 @@ export default function Home() {
 
         {/* Safety: the same city after dark, the page's one dark section, so it is the loudest */}
         <section id="safety" className="on-dark relative overflow-clip rounded-[2rem] bg-band py-(--band-pad) text-accent-ink/90">
-          <Image src="/images/explore/bg-jaipur.webp" alt="" width={1536} height={1024} sizes="(min-width: 740px) 100vw, 740px" className="night-city" />
+          <Image src="/images/explore/bg-jaipur.webp" alt="" width={1536} height={1024} sizes={CITY_SIZES} className="night-city" />
           <div className="wrap relative grid items-center gap-14 wide:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] wide:gap-16">
             <div>
               <h2 className="text-accent-ink">We keep every outing public</h2>

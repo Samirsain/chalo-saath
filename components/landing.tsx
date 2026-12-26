@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import { Rail } from './rail';
-import { SKY, ThingStand, type ThingKey } from './scene';
+import { CITY_SIZES, SKY, ThingStand, type ThingKey } from './scene';
 
 /**
  * The first screen: Jaipur stands still while you swipe through what you could do there. The light changes with the object,
@@ -15,7 +15,7 @@ export function Hero({ items }: { items: { id: ThingKey; name: string; href: str
   return (
     <section className="hero" style={{ backgroundColor: SKY[now] }}
       onFocus={e => { if (scrollY && e.target.matches(':focus-visible')) scrollTo({ top: 0 }); /* keyboard focus must not sit under the page */ }}>
-      <Image src="/images/explore/bg-jaipur.webp" alt="" width={1536} height={1024} sizes="(min-width: 660px) 112vw, 740px" preload className="hero-city" />
+      <Image src="/images/explore/bg-jaipur.webp" alt="" width={1536} height={1024} sizes={CITY_SIZES} preload fetchPriority="high" className="hero-city" />
       <div className="hero-copy relative px-(--gutter) text-center">
         <h1 className="mx-auto max-w-[11em] text-display">Good company for the places you want to go</h1>
         <p className="lead mx-auto mt-3 max-w-[34ch] text-ink-2 wide:mt-4 wide:max-w-none">Reviewed companions, public places, clear prices. Now in Jaipur.</p>

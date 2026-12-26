@@ -7,6 +7,9 @@ export type ThingKey = ActivityKey | 'everyone';
 /** The light over the city for each activity. Dark text passes on all of them. */
 export const SKY: Record<ThingKey, string> = { everyone: '#FEF1E2', cafe: '#FFE6C7', walk: '#D9EEF3', event: '#F7DDE8', shopping: '#FBEDB9', sports: '#DAF0DB', practice: '#E4E3F6' };
 
+/** How big a city drawing the landing page asks for. Phones get a light one (20 to 31 KB, not 46). The same words in every place, so it is downloaded once. */
+export const CITY_SIZES = '(min-width: 660px) 112vw, 400px';
+
 /** Cities with a drawing of their own. */
 export const hasDrawing = (city?: string) => city === 'jaipur' || city === 'hanumangarh';
 
