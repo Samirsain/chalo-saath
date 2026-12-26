@@ -16,7 +16,7 @@
 - [x] 4. Event plus-one: `obj-4-event.png`
 - [x] 5. Shopping: `obj-5-shopping.png`
 - [x] 6. Gym or sports: `obj-6-sports.png`
-- [ ] 7. Conversation practice: `obj-7-practice.png`
+- [x] 7. Conversation practice: `obj-7-practice.png`
 - [x] 8. Jaipur background: `bg-1-jaipur.png`
 - [x] 9. Hanumangarh background (optional): `bg-2-hanumangarh.png`
 

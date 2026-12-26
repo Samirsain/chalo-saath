@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import type { ActivityKey } from '@/lib/data';
-import { Icon } from './icons';
 
 // The owner's drawings, used the same way everywhere: a sky per activity, the person's city, and one object in front.
 export type ThingKey = ActivityKey | 'everyone';
@@ -13,8 +12,6 @@ export const hasDrawing = (city?: string) => city === 'jaipur' || city === 'hanu
 
 /** The object that stands for an activity. */
 export function Thing({ k, className = '', sizes, preload }: { k: ThingKey; className?: string; sizes: string; preload?: boolean }) {
-  // ponytail: practice has no drawing yet. When public/images/explore/practice.webp arrives, delete this line.
-  if (k === 'practice') return <span className={`grid place-items-center ${className}`}><Icon name="chat" className="size-4/5 fill-surface text-teal" /></span>;
   return <Image src={`/images/explore/${k}.webp`} alt="" width={720} height={720} sizes={sizes} preload={preload} className={`object-contain ${className}`} />;
 }
 
