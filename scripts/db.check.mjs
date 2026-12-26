@@ -24,7 +24,7 @@ const ok = (name, pass, got) => console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}$
 try {
   await c.query(`begin; set local lock_timeout = '5s'`);
   // The newest migrations run here too (they are safe to repeat), so they are tested before anyone applies them.
-  for (const f of ['0014_directory_needs_login', '0015_customer_places']) await c.query(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+  for (const f of ['0014_directory_needs_login', '0015_customer_places', '0016_companions_near_you', '0017_place_search']) await c.query(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   await c.query(`insert into auth.users (id, email, aud, role) values ($1, 't1@test.invalid', 'authenticated', 'authenticated'), ($2, 't2@test.invalid', 'authenticated', 'authenticated')`, [U1, U2]);
   await c.query(`insert into customers (id, user_id, name, dob, city) values ('u-test1', $1, 'Test Customer', '1998-04-02', 'jaipur')`, [U1]);
   await c.query(`insert into companions (id, user_id, name, city, live, dob, activities) values ('c-test2', $1, 'Test Companion', 'jaipur', true, '1999-01-15', '{"walk": 400}')`, [U2]);
@@ -41,6 +41,46 @@ try {
   ok('customer cannot set their own price', /price/.test(r.error), r);
   r = await ask('b-night', `${TOMORROW} + interval '11 hours', 2, 400`);
   ok('outings cannot run past 10pm', /10pm/.test(r.error), r);
+  // Only companions from the customer's own city
+  await c.query(`insert into companions (id, name, city, live, activities) values ('c-far', 'Far Away', 'udaipur', true, '{"walk": 400}'), ('c-hid', 'Hidden One', 'jaipur', false, '{"walk": 400}')`);
+  await c.query(`insert into media (owner_kind, owner_id, url, kind, status) values ('companion', 'c-far', 'https://x/far.jpg', 'post', 'approved'), ('companion', 'c-test2', 'https://x/near.jpg', 'post', 'approved')`);
+  const seen = async uid => (await as(uid, `select ${COMPANION_COLS} from companions where id in ('c-test2', 'c-far', 'c-hid') order by id`));
+  const ids = rows => (rows.error ? rows.error : rows.map(x => x.id).join());
+  r = await seen(U1);
+  ok('customer gets companions from their own city only', ids(r) === 'c-test2', r);
+  r = await as(U1, `select distinct city from companions`);
+  ok('no other city comes back, even when asked for everyone', r.length === 1 && r[0].city === 'jaipur', r);
+  r = await as(U1, `select owner_id from media where owner_id in ('c-far', 'c-test2')`);
+  ok('photos from other cities stay hidden too', r.length === 1 && r[0].owner_id === 'c-test2', r);
+  r = await as(U2, `select id from companions where live and id <> 'c-test2'`);
+  ok('a companion-only login does not get the list', !r.error && r.length === 0, r);
+  const far = () => as(U1, `insert into bookings (id, customer_id, companion_id, activity, place_name, place_area, place_lng, place_lat, start_at, hours, rate) values ('b-city', 'u-test1', 'c-far', 'walk', 'Fateh Sagar Lake', '', 73.678, 24.6, ${TOMORROW}, 2, 400)`);
+  r = await far();
+  ok('a companion in another city cannot be booked', /another city/.test(r.error), r);
+  r = await as(U2, `update customers set city = 'udaipur' where id = 'u-test1' returning id`);
+  ok('nobody else can change your city', !!r.error || r.length === 0, r);
+  r = await as(U1, `update customers set city = 'udaipur' where id = 'u-test1' returning id`);
+  ok('customer can change their own city', r.length === 1, r);
+  r = await seen(U1);
+  ok('after moving: the new city, plus the companion already booked', ids(r) === 'c-far,c-test2', r);
+  r = await far();
+  ok('and can book in the new city', !r.error, r);
+  await c.query(`update customers set city = null where id = 'u-test1'`);
+  r = await as(U1, `select id from companions where live and id not in ('c-test2', 'c-far')`);
+  ok('without a city nobody new comes back', !r.error && r.length === 0, r);
+  await c.query(`update customers set city = 'jaipur' where id = 'u-test1'`);
+  // The place search, in a made-up city, so it doesn't matter which places are already loaded
+  await c.query(`insert into places (id, city, name, kind, lng, lat, score, also) values ('t1', 'test', 'Emly Cafè', 'Cafe', 75.82, 26.91, 0.9, 'cafe coffee chai tea'), ('t2', 'test', 'Hawa Mahal', 'Monument', 75.8267, 26.9239, 2, 'monument fort kila हवा महल'),
+    ('t3', 'test', 'Juneja Palace', 'Hotel', 75.81, 26.9, 0.9, 'hotel resort'), ('t4', 'test', 'Nibs', 'Cafe', 75.9, 26.95, 0.9, 'cafe coffee chai tea')`);
+  const names = rows => (rows.error ? rows.error : rows.map(x => x.name).join());
+  const look = async (q, lng = 75.818, lat = 26.905) => names(await as(U1, `select name from search_places($1, 'test', $2, $3)`, [q, lng, lat]));
+  for (const [q, want] of [['emly cafe', 'Emly Cafè'], ['hawa mehal', 'Hawa Mahal'], ['हवा महल', 'Hawa Mahal'], ['chai', 'Emly Cafè,Nibs'], ['juneja', 'Juneja Palace'], ['100% _x', '']]) { r = await look(q); ok(`place search: "${q}"`, r === want, r); }
+  r = await look('', 75.9, 26.95);
+  ok('with no words, the closest place comes first', r.startsWith('Nibs'), r);
+  r = await visitor(`select * from search_places('cafe', 'test', 75.8, 26.9)`);
+  ok('visitors cannot use the place search', !!r.error, r);
+  r = await as(U1, `insert into places (id, city, name, kind, lng, lat, score) values ('t9', 'test', 'Mine', 'Cafe', 75, 26, 1)`);
+  ok('nobody can add places from the app', !!r.error, r);
   // The customer's own meeting place
   const pin = (id, name, lng, lat, note = null) => as(U1, `insert into bookings (id, customer_id, companion_id, activity, place_name, place_area, place_lng, place_lat, place_note, start_at, hours, rate) values ('${id}', 'u-test1', 'c-test2', 'walk', $1, 'Ram Niwas Garden', $2, $3, $4, ${TOMORROW}, 2, 400)`, [name, lng, lat, note]);
   r = await pin('b-pin', 'Masala Chowk', 75.8195, 26.91, 'Main gate, next to the ticket counter');
@@ -48,6 +88,8 @@ try {
   r = await as(U2, `select ${BOOKING_COLS} from bookings where id = 'b-pin'`);
   ok('companion sees the place and the note', r[0]?.place_name === 'Masala Chowk' && r[0].place_lat === 26.91 && /ticket counter/.test(r[0].place_note), r);
   for (const bad of ['Hotel Rajmahal', 'mera ghar', 'Flat 12, Sunrise', 'OYO 4521']) { r = await pin('b-priv', bad, 75.8195, 26.91); ok(`"${bad}" is refused`, /public places/.test(r.error), r); }
+  r = await pin('b-hotel', 'Juneja Palace', 75.8101, 26.9001);
+  ok('a hotel is refused even when its name does not say so', /never hotels/.test(r.error), r);
   r = await pin('b-ghar', 'Ghanta Ghar', 75.8195, 26.91);
   ok('"Ghanta Ghar" is allowed', !r.error, r);
   r = await pin('b-far', 'India Gate', 77.2295, 28.6129);

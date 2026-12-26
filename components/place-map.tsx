@@ -20,14 +20,15 @@ export type MapProps = {
   at?: LngLat; // the meeting point; the map flies there when it changes
   pins?: { id: string; name: string; at: LngLat }[];
   onPin?: (id: string) => void;
+  fit?: string; // when this changes, step back so that the first pins can be seen
   onMove?: (at: LngLat | null) => void; // makes the map movable; null while it is too far out to mean one place
   label: string;
 };
 
-export default function PlaceMap({ centre, at, pins, onPin, onMove, label }: MapProps) {
+export default function PlaceMap({ centre, at, pins, onPin, fit, onMove, label }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine | null>(null);
-  const quiet = useRef(false); // true while one flight is cut short by the next
+  const quiet = useRef(false); // true while the map moves by itself, so the middle isn't taken for a chosen place
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -97,7 +98,7 @@ export default function PlaceMap({ centre, at, pins, onPin, onMove, label }: Map
       const el = document.createElement('div');
       el.className = 'group cursor-pointer p-1.5';
       el.innerHTML = '<span class="pop block size-7 rounded-full rounded-br-none border-2 border-surface bg-teal shadow-[0_2px_6px_oklch(23%_0.03_190/0.35)] transition-colors group-hover:bg-teal-700" style="rotate:45deg"><span class="m-auto mt-[7px] block size-2.5 rounded-full bg-surface"></span></span>';
-      (el.firstChild as HTMLElement).style.animationDelay = `${500 + i * 70}ms`;
+      (el.firstChild as HTMLElement).style.animationDelay = `${300 + Math.min(i, 10) * 50}ms`;
       el.title = p.name;
       el.addEventListener('click', e => { e.stopPropagation(); tapped(p.id); });
       const mark = new Marker({ element: el, anchor: 'bottom' }).setLngLat(p.at).addTo(m);
@@ -106,6 +107,15 @@ export default function PlaceMap({ centre, at, pins, onPin, onMove, label }: Map
     });
     return () => marks.forEach(k => k.remove());
   }, [shown, ready]);
+
+  const showAll = useEffectEvent((m: Engine) => {
+    if (!pins?.length) return;
+    const closest = pins.slice(0, 10), xs = closest.map(p => p.at[0]), ys = closest.map(p => p.at[1]); // a few far ones would zoom out too much
+    quiet.current = true; m.stop();
+    m.once('moveend', () => { quiet.current = false; });
+    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 96, bottom: 28, left: 36, right: 64 }, maxZoom: EXACT - 0.2, pitch: 0, duration: 1200 });
+  });
+  useEffect(() => { if (fit && ready && engine.current) showAll(engine.current); }, [fit, ready]);
 
   if (failed) return <MapFailed />;
   const pinned = near || !!at;

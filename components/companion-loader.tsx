@@ -16,7 +16,7 @@ export function WithCompanion({ id, children }: { id: string; children: (c: Comp
   if (failed) return <LoadFailed retry={retry} />;
   if (c === undefined) return <Skeleton />;
   if (!c || Object.keys(c.activities).length === 0) return (
-    <div className="wrap py-10"><Empty icon="user" title="This profile isn’t available"><p>It may be paused or no longer on Chalo Saath.</p><Link href="/explore" className="btn-primary mt-4">Find a companion</Link></Empty></div>
+    <div className="wrap py-10"><Empty icon="user" title="This profile isn’t available"><p>It may be in another city, paused, or no longer on Chalo Saath.</p><Link href="/explore" className="btn-primary mt-4">Find a companion</Link></Empty></div>
   );
   return <>{children(c)}</>;
 }

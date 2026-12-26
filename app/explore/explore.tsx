@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
+import { CityChoice } from '@/components/city';
 import { CompanionCard } from '@/components/companion-card';
 import { LoadFailed } from '@/components/companion-loader';
 import { Gate, Skeleton } from '@/components/gate';
@@ -14,26 +15,38 @@ import { inr } from '@/lib/format';
 import { update, useDemo } from '@/lib/store';
 import { useLoad } from '@/lib/use-load';
 
-/** Guests sign in first and come back to the same city and activity. */
+/** Guests sign in first and come back to the same activity. */
 export function ExploreScreen() {
   const ask = useSearchParams();
   return (
     <Gate side="customer" next={ask.size ? `/explore?${ask}` : '/explore'}>
-      <Directory initialCity={ask.get('city') ?? 'jaipur'} initialActivity={ask.get('activity') ?? ''} />
+      <MyCity initialActivity={ask.get('activity') ?? ''} />
     </Gate>
   );
 }
 
-function Directory(p: { initialCity: string; initialActivity: string }) {
-  const { data, failed, retry } = useLoad('directory', getCompanions);
+/** People only see companions from their own city, so an account without one picks it first. */
+function MyCity({ initialActivity }: { initialActivity: string }) {
+  const { city } = useDemo();
+  if (city && city in CITIES) return <Directory key={city} city={city} initialActivity={initialActivity} />;
+  return (
+    <div className="wrap pt-6 pb-(--section-gap)">
+      <h1 className="text-display-s">Which city are you in?</h1>
+      <p className="mt-2 mb-6 text-ink-2">You’ll see companions from your city.</p>
+      <CityChoice />
+    </div>
+  );
+}
+
+function Directory(p: { city: CityKey; initialActivity: string }) {
+  const { data, failed, retry } = useLoad(p.city, getCompanions);
   if (failed) return <LoadFailed retry={retry} />;
   return data ? <Explore companions={data} {...p} /> : <Skeleton />;
 }
 
-function Explore({ companions, initialCity, initialActivity }: { companions: Companion[]; initialCity: string; initialActivity: string }) {
+function Explore({ companions, city, initialActivity }: { companions: Companion[]; city: CityKey; initialActivity: string }) {
   const { blocked, bookings, waitlist } = useDemo();
   const hidden = new Set(bookings.filter(b => blocked.includes(b.id)).map(b => b.companionId));
-  const [city, setCity] = useState<CityKey>(initialCity in CITIES ? (initialCity as CityKey) : 'jaipur');
   const [activity, setActivity] = useState<ActivityKey | ''>(ACTIVITY_KEYS.includes(initialActivity as ActivityKey) ? (initialActivity as ActivityKey) : '');
   const [lang, setLang] = useState('');
   const [maxRate, setMaxRate] = useState(1000);
@@ -41,11 +54,11 @@ function Explore({ companions, initialCity, initialActivity }: { companions: Com
   const [gender, setGender] = useState('');
   const [sort, setSort] = useState<'rating' | 'outings' | 'price'>('rating');
   const sheet = useRef<HTMLDialogElement>(null);
+  const citySheet = useRef<HTMLDialogElement>(null);
 
   const rateOf = (c: Companion) => (activity ? c.activities[activity] : Math.min(...Object.values(c.activities)));
-  const inCity = companions.filter(c => c.city === city);
   const results = companions
-    .filter(c => c.city === city && !hidden.has(c.id))
+    .filter(c => !hidden.has(c.id))
     .filter(c => !activity || c.activities[activity] != null)
     .filter(c => !lang || c.languages.includes(lang))
     .filter(c => (rateOf(c) ?? 0) <= maxRate)
@@ -61,11 +74,6 @@ function Explore({ companions, initialCity, initialActivity }: { companions: Com
 
   const filters = (
     <div className="space-y-5">
-      <Field label="City">
-        <select className="field" value={city} onChange={e => setCity(e.target.value as CityKey)}>
-          {(Object.keys(CITIES) as CityKey[]).map(k => <option key={k} value={k}>{CITIES[k].name}</option>)}
-        </select>
-      </Field>
       <Field label="Language">
         <select className="field" value={lang} onChange={e => setLang(e.target.value)}>
           <option value="">Any language</option>
@@ -95,9 +103,10 @@ function Explore({ companions, initialCity, initialActivity }: { companions: Com
         <div className="min-w-0">
           <h1 className="text-display-s">Companions in {CITIES[city].name}</h1>
           <p className="mt-2 text-ink-2" role="status">{results.length} {results.length === 1 ? 'person' : 'people'}{activity ? ` for ${ACTIVITIES[activity].label.toLowerCase()}` : ', each reviewed by our team'}</p>
+          <button type="button" className="link mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold" onClick={() => citySheet.current?.showModal()}><Icon name="pin" className="size-4" />Change city</button>
         </div>
         {/* Activity first: it is the one choice that changes every price in the list */}
-        <div role="group" aria-label="Activity" className="-mx-(--gutter) mt-4 flex gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]">
+        <div role="group" aria-label="Activity" className="-mx-(--gutter) mt-2 flex gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]">
           {(['', ...ACTIVITY_KEYS] as const).map(k => (
             <button key={k || 'all'} type="button" aria-pressed={activity === k} onClick={() => setActivity(k)}
               className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 ring-inset transition-colors duration-(--dur-short) ${activity === k ? 'bg-teal text-accent-ink ring-teal' : 'bg-surface text-ink ring-edge hover:bg-paper-2'}`}>
@@ -132,7 +141,7 @@ function Explore({ companions, initialCity, initialActivity }: { companions: Com
               </button>
             </div>
           </div>
-        ) : inCity.length === 0 ? (
+        ) : companions.length === 0 ? (
           <Empty icon="user" title={`Companions are joining in ${CITIES[city].name}`}>Every profile is reviewed by a person before it goes live. Check back soon, or <Link className="link" href="/companions/join">become a companion</Link>.</Empty>
         ) : results.length === 0 ? (
           <Empty icon="filter" title="Nobody matches these filters"><p>Try another activity, language or price.</p><button type="button" className="btn-primary mt-4" onClick={clear}>Clear filters</button></Empty>
@@ -142,6 +151,11 @@ function Explore({ companions, initialCity, initialActivity }: { companions: Com
           </ul>
         )}
       </div>
+
+      <dialog ref={citySheet} aria-labelledby="city-title" className="sheet" onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+        <div className="mb-4 flex items-center justify-between"><h2 id="city-title" className="text-title">Your city</h2><button type="button" className="link min-h-11 text-sm" onClick={() => citySheet.current?.close()}>Close</button></div>
+        <CityChoice onSaved={() => citySheet.current?.close()} />
+      </dialog>
 
       <dialog ref={sheet} aria-labelledby="filters-title" className="sheet" onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
         <div className="mb-4 flex items-center justify-between"><h2 id="filters-title" className="text-title">Filters</h2>{active > 0 && <button type="button" className="link min-h-11 text-sm" onClick={clear}>Clear all</button>}</div>

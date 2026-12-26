@@ -73,7 +73,8 @@ export function km(a: [number, number], b: [number, number]): number {
 const PRIVATE_PLACE = /\b(hotels?|motels?|lodge|oyo|hostels?|guest\s?house|apartments?|farm\s?house|(my|mera|mere|your|his|her)\s+(home|house|flat|room|place|ghar|kamra)|(house|flat|room|plot)\s*(no\.?|number|#)?\s*\d+)\b/i;
 
 /** Why a place the customer named can't be used, or null. The companion also sees it on a map before accepting. */
-export function placeProblem(name: string): string | null {
+export function placeProblem(name: string, kind?: string): string | null {
+  if (kind === 'Hotel') return 'You can’t meet at a hotel. Move the pin to a public place next to it.';
   if (name.trim().length < 3) return 'Give this place a name, like “Central Park, main gate”.';
   if (PRIVATE_PLACE.test(name)) return 'Outings happen in public places, never hotels, homes or rooms. Please pick another place.';
   const r = checkMessage(name);

@@ -24,7 +24,7 @@ export default function Legal() {
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
             <li>We ask for your consent separately for each purpose: verification, location sharing during outings, and keeping chat records for safety.</li>
             <li>From ID checks we keep only the result, your name, date of birth and a masked ID. Never your full Aadhaar number.</li>
-            <li>Maps come from OpenFreeMap and place names from Photon, both built on OpenStreetMap. They receive the area you look at, and the words you search or the spot you pin. We never send them your name or account.</li>
+            <li>Maps come from OpenFreeMap. Place names come from our own copy of Overture Maps and OpenStreetMap data, and from Photon. OpenFreeMap and Photon receive the area you look at, and the words you search or the spot you pin. We never send them your name or account.</li>
             <li>Chat text is kept for 180 days, then deleted.</li>
             <li>You can download your data, withdraw consent or delete your account from Account settings.</li>
             <li>We never send chat text or ID data to analytics tools.</li>

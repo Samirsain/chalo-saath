@@ -7,7 +7,7 @@ import { Gate, Skeleton } from '@/components/gate';
 import { Icon } from '@/components/icons';
 import { PlaceCard } from '@/components/place';
 import { Avatar } from '@/components/ui';
-import { ACTIVITIES, customer, type ActivityKey, type Companion, type Spot } from '@/lib/data';
+import { ACTIVITIES, CITIES, customer, type ActivityKey, type Companion, type Spot } from '@/lib/data';
 import { clock, dayParts, hoursLabel, inr, span } from '@/lib/format';
 import { ACCEPT_WINDOW_H, checkMessage, istDay, placeProblem, price, slotProblem, startHours, weekday } from '@/lib/rules';
 import { uid, update, useDemo, useNow } from '@/lib/store';
@@ -26,7 +26,7 @@ function Form({ c }: { c: Companion }) {
   const now = useNow();
   const router = useRouter();
   const asked = Number(useSearchParams().get('step')) || 1; // the step lives in the address, so the phone's Back button goes one step back
-  const { me, bookings, blocked, syncError } = useDemo();
+  const { me, city, bookings, blocked, syncError } = useDemo();
   const [busy, setBusy] = useState(false);
   const acts = Object.entries(c.activities) as [ActivityKey, number][];
   const [activity, setActivity] = useState<ActivityKey>(acts[0][0]);
@@ -56,10 +56,11 @@ function Form({ c }: { c: Companion }) {
   const noteProblem = checked.action === 'block' ? checked.reason : null;
   const spotProblem = !spot ? 'Pick a place first: search, or tap the map.'
     : spot.venueId ? (venue ? slotProblem(startAt, hours, activity === 'event', venue.hours, now) : 'Pick another place for this activity.')
-    : placeProblem(spot.name);
+    : placeProblem(spot.name, spot.kind);
   // Reasons this customer can't book at all, whatever they pick. The database checks the same rules.
   const closed = c.id === me.companion ? 'This is your own profile, so you can’t book it.'
     : bookings.some(b => b.companionId === c.id && blocked.includes(b.id)) ? `You blocked ${c.name}. Unblock them in Account, Settings to book again.`
+    : c.city !== city ? `${c.name} is in ${CITIES[c.city].name}, and your city is ${city && CITIES[city] ? CITIES[city].name : 'not set'}. Change your city in Explore to book them.`
     : c.paused ? `${c.name} isn’t taking bookings right now.`
     : customer(me.customer).outings < (c.minOutings ?? 0) ? `${c.name} accepts customers with at least ${c.minOutings} completed ${c.minOutings === 1 ? 'outing' : 'outings'}.`
     : days.length === 0 ? `${c.name} has no free days in the next month.` : null;

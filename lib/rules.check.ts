@@ -77,4 +77,8 @@ assert(Math.abs(km([75.8195, 26.91169], [75.85008, 26.98607]) - 8.8) < 0.3);
 // money: no platform fee for now, so the customer pays exactly what the companion receives
 assert.deepEqual(price(450, 2), { subtotal: 900, fee: 0, gst: 0, total: 900, net: 900 });
 
+// a hotel whose name doesn't say so is known from the search
+assert.match(placeProblem('Juneja Palace', 'Hotel') ?? '', /hotel/);
+assert.equal(placeProblem('Emly Cafe', 'Cafe'), null);
+
 console.log('rules.check: all passed');

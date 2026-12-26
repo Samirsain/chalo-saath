@@ -50,7 +50,7 @@ export const VENUES: Venue[] = [
 ];
 
 /** A public place on the map. `venueId` when it is one of our suggestions. */
-export type Spot = { name: string; area: string; at: LngLat; venueId?: string };
+export type Spot = { name: string; area: string; at: LngLat; venueId?: string; kind?: string }; // kind: what it is, when it came from a search
 /** Where an outing meets: one of our suggested venues, or the public place the customer put on the map. */
 export function placeOf(b: Pick<Booking, 'venueId' | 'place'>): { name: string; area: string; kind?: string; at?: LngLat } {
   return VENUES.find(v => v.id === b.venueId) ?? b.place ?? { name: 'Meeting place', area: '' };
@@ -159,6 +159,7 @@ export type State = {
   verified: boolean;
   photo?: string; // the signed-in person's approved profile picture
   bio?: string; // a customer's short bio
+  city?: CityKey; // a customer's city: they only get companions from here
   media?: Post[]; // the signed-in person's own pictures and posts, including those in review
   emergency: { name: string; phone: string } | null;
   bookings: Booking[];
@@ -181,6 +182,7 @@ export function seedState(now = Date.now()): State {
   return {
     me: { customer: ME_CUSTOMER, companion: ME_COMPANION },
     signedIn: true,
+    city: 'jaipur',
     verified: true,
     emergency: { name: 'Ritu (sister)', phone: '+91 98xxxxxx21' },
     bookings: [
@@ -224,5 +226,5 @@ export function seedState(now = Date.now()): State {
 
 /** The app before anyone is known: no account, no bookings. The sample data is only for the local design review. */
 export function guestState(): State {
-  return { ...seedState(), me: { customer: '', companion: '' }, signedIn: false, verified: false, emergency: null, bookings: [], messages: [], questions: {}, reports: [], sos: [], blocked: [], waitlist: [], ready: false };
+  return { ...seedState(), me: { customer: '', companion: '' }, city: undefined, signedIn: false, verified: false, emergency: null, bookings: [], messages: [], questions: {}, reports: [], sos: [], blocked: [], waitlist: [], ready: false };
 }

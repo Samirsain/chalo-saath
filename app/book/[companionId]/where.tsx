@@ -4,9 +4,14 @@ import { Icon, type IconName } from '@/components/icons';
 import { PlaceMap } from '@/components/place';
 import { ACTIVITIES, CITIES, VENUES, type ActivityKey, type Companion, type LngLat, type Spot } from '@/lib/data';
 import { fmtHour, km, placeProblem, slotProblem } from '@/lib/rules';
-import { CITY_AT, inCity, nameAt, searchPlaces } from '@/lib/places';
+import { CITY_AT, inCity, myPosition, nameAt, searchPlaces } from '@/lib/places';
 
-const KIND_ICON: Record<string, IconName> = { Market: 'shopping', Mall: 'shopping', Sports: 'sports', Cafe: 'cafe' };
+const KIND_ICON: Record<string, IconName> = {
+  Cafe: 'cafe', Restaurant: 'cafe', 'Sweets and bakery': 'cafe', Bar: 'cafe', Market: 'shopping', Mall: 'shopping', Shop: 'shopping', Sports: 'sports', 'Event venue': 'event',
+  Park: 'walk', 'Nature spot': 'walk', Monument: 'star', Museum: 'star', Attraction: 'star',
+};
+// What people look for on a map: [button, the word we search]
+const BROWSE = [['Parks', 'park'], ['Cafes', 'cafe'], ['Restaurants', 'restaurant'], ['Forts and monuments', 'monument'], ['Temples', 'temple'], ['Attractions', 'attraction'], ['Lakes', 'lake'], ['Museums', 'museum'], ['Sweets', 'sweets'], ['Malls', 'mall'], ['Markets', 'market'], ['Cinemas', 'cinema'], ['Sports', 'sports'], ['Libraries', 'library'], ['Event venues', 'wedding'], ['Hotels', 'hotel'], ['Stations', 'station']] as const;
 const INDOORS = ['Museum', 'Mall', 'Gym', 'Cafe'];
 export const NOTE_MAX = 300;
 
@@ -27,6 +32,8 @@ type Props = {
 export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNote, noteProblem, tried }: Props) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState<{ q: string; list: Spot[]; failed?: boolean } | null>(null);
+  const [browse, setBrowse] = useState(''); // the kind of place being looked at
+  const [near, setNear] = useState<{ kind: string; list: Spot[]; failed?: boolean } | null>(null);
   const [msg, setMsg] = useState('');
   const [naming, setNaming] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -36,19 +43,34 @@ export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNot
   const limited = !!c.venueIds;
   const places = suggestedPlaces(c, activity).map(v => ({ ...v, at: v.at!, closed: slotProblem(startAt, hours, activity === 'event', v.hours) ? `Open ${fmtHour(v.hours[0])} to ${fmtHour(v.hours[1])}` : '' }));
   const words = q.trim();
-  const searching = words.length >= 3 && found?.q !== words;
+  const searching = words.length >= 2 && found?.q !== words;
   const ours = words.length >= 2 ? places.filter(p => !p.closed && p.name.toLowerCase().includes(words.toLowerCase())).map(({ id, name, area, at }): Spot => ({ venueId: id, name, area, at })) : [];
-  const results = [...ours, ...(found && words.length >= 3 ? found.list.filter(f => !ours.some(o => km(o.at, f.at) < 0.15)) : [])].slice(0, 6);
+  const results = [...ours, ...(found && words.length >= 2 ? found.list.filter(f => !ours.some(o => km(o.at, f.at) < 0.15)) : [])].slice(0, 8);
+  // Under the map and as pins on it: the kind of place they are browsing, or our own suggestions.
+  const cards = browse
+    ? (near?.kind === browse ? near.list : []).map(s => ({ id: s.name + s.at, name: s.name, sub: s.area || s.kind, icon: KIND_ICON[s.kind ?? ''] ?? 'pin', closed: false, on: spot?.at === s.at, to: s }))
+    : places.map(p => ({ id: p.id, name: p.name, sub: p.closed || (p.name.includes(p.area) ? p.kind : p.area), icon: KIND_ICON[p.kind] ?? 'pin', closed: !!p.closed, on: spot?.venueId === p.id, to: { venueId: p.id, name: p.name, area: p.area, at: p.at } as Spot }));
 
   useEffect(() => {
-    if (words.length < 3) return;
+    if (words.length < 2) return;
     const stop = new AbortController();
     const t = setTimeout(() => {
-      searchPlaces(words, c.city, stop.signal).then(list => setFound({ q: words, list }), () => { if (!stop.signal.aborted) setFound({ q: words, list: [], failed: true }); });
-    }, 350);
+      searchPlaces(words, c.city, CITY_AT[c.city], stop.signal).then(list => setFound({ q: words, list }), () => { if (!stop.signal.aborted) setFound({ q: words, list: [], failed: true }); });
+    }, 220);
     return () => { clearTimeout(t); stop.abort(); };
   }, [words, c.city]);
   useEffect(() => () => asking.current?.abort(), []);
+
+  /** Show every place of one kind: nearest first, all of them pinned on the map. */
+  async function look(kind: string) {
+    if (kind === browse) return setBrowse(''); // back to our suggestions
+    asking.current?.abort();
+    const ask = asking.current = new AbortController();
+    const from = spot?.at ?? CITY_AT[c.city];
+    setBrowse(kind); setNear(null); setMsg(''); setQ(''); setNaming(false); setSpot(undefined);
+    const list = await searchPlaces(kind, c.city, from, ask.signal, 20).catch(() => null);
+    if (!ask.signal.aborted) setNear({ kind, list: list ?? [], failed: !list });
+  }
 
   function choose(s: Spot) {
     asking.current?.abort();
@@ -68,35 +90,30 @@ export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNot
     setSpot({ name: keep, area: '', at });
     setNaming(true);
     const ask = asking.current = new AbortController();
-    const here = await nameAt(at, ask.signal).catch(() => ({ name: '', area: '' })); // not found or offline: they name it
+    const here = await nameAt(at, c.city, ask.signal).catch(() => ({ name: '', area: '' })); // not found or offline: they name it
     if (ask.signal.aborted) return;
     setNaming(false);
     setSpot(s => (s && s.at === at ? { ...s, name: s.name || here.name, area: here.area } : s));
   }
 
-  function locate() {
-    if (!navigator.geolocation) return setMsg('This phone can’t share its location here. Search for the place instead.');
+  async function locate() {
     setLocating(true); setMsg('');
-    navigator.geolocation.getCurrentPosition(
-      p => {
-        setLocating(false);
-        const at: LngLat = [+p.coords.longitude.toFixed(5), +p.coords.latitude.toFixed(5)];
-        if (!inCity(c.city, at)) return setMsg(`You are outside ${city} right now. Search for a place in the city instead.`);
-        typed.current = false;
-        void moved(at);
-      },
-      e => { setLocating(false); setMsg(e.code === e.PERMISSION_DENIED ? 'Location is switched off for this app. Allow it in your phone’s settings, or search for the place.' : 'We couldn’t find your location. Search for the place instead.'); },
-      { enableHighAccuracy: true, timeout: 10e3 },
-    );
+    try {
+      const at = await myPosition(true);
+      if (!inCity(c.city, at)) setMsg(`You are outside ${city} right now. Search for a place in the city instead.`);
+      else { typed.current = false; void moved(at); }
+    } catch (e) { setMsg(`${(e as Error).message} Search for the place instead.`); }
+    setLocating(false);
   }
 
-  const nameProblem = spot && !spot.venueId && !naming ? placeProblem(spot.name) : null;
+  const nameProblem = spot && !spot.venueId && !naming ? placeProblem(spot.name, spot.kind) : null;
   return (
     <>
       <div className="relative -mx-(--gutter) h-[clamp(16rem,42dvh,26rem)] border-y border-rule">
         <PlaceMap centre={CITY_AT[c.city]} at={spot?.at} label={`Map of ${city}. Move it until the pin is on your meeting place.`}
-          pins={places.filter(p => !p.closed && p.id !== spot?.venueId).map(({ id, name, at }) => ({ id, name, at }))}
-          onPin={id => { const p = places.find(x => x.id === id); if (p) choose({ venueId: p.id, name: p.name, area: p.area, at: p.at }); }}
+          pins={cards.filter(p => !p.closed && !p.on).map(p => ({ id: p.id, name: p.name, at: p.to.at }))}
+          onPin={id => { const p = cards.find(x => x.id === id); if (p) choose(p.to); }}
+          fit={browse && near?.kind === browse ? browse : undefined}
           onMove={limited ? undefined : at => void moved(at)} />
         {!limited && (
           <div className="absolute inset-x-3 top-3 z-20">
@@ -104,19 +121,19 @@ export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNot
               <label className="relative flex-1">
                 <span className="sr-only">Search for a public place in {city}</span>
                 <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" />
-                <input type="search" enterKeyHint="search" autoComplete="off" className="field min-h-12 pl-10 shadow-tile" placeholder={activity === 'event' ? 'Search the event’s venue' : 'Search park, cafe, market'} value={q}
+                <input type="search" enterKeyHint="search" autoComplete="off" className="field min-h-12 pl-10 shadow-tile" placeholder={activity === 'event' ? 'Search the event’s venue' : 'Search any place'} value={q}
                   onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && results[0]) { e.preventDefault(); choose(results[0]); } else if (e.key === 'Escape') setQ(''); }} />
               </label>
               <button type="button" onClick={locate} disabled={locating} aria-label="Use my location" className="grid size-12 shrink-0 place-items-center rounded-xl border border-edge bg-surface text-teal-700 shadow-tile hover:bg-paper-2 disabled:opacity-70"><Icon name="locate" className={`size-6 ${locating ? 'animate-pulse' : ''}`} /></button>
             </div>
-            {words.length >= 2 && (results.length > 0 || words.length >= 3) && (
-              <div className="enter mt-1.5 max-h-[calc(clamp(16rem,42dvh,26rem)-5.5rem)] overflow-y-auto overscroll-contain rounded-xl border border-rule bg-surface shadow-tile">
+            {words.length >= 2 && (
+              <div className="enter mt-1.5 max-h-80 overflow-y-auto overscroll-contain rounded-xl border border-rule bg-surface shadow-tile">
                 <ul>
                   {results.map(r => (
-                    <li key={r.at.join()} className="border-b border-rule last:border-0">
+                    <li key={r.name + r.at} className="border-b border-rule last:border-0">
                       <button type="button" onClick={() => choose(r)} className="flex min-h-13 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-paper-2 focus-visible:-outline-offset-2">
-                        <Icon name="pin" className="size-5 shrink-0 text-teal" />
-                        <span className="min-w-0"><span className="block truncate font-semibold text-ink">{r.name}</span>{r.area && <span className="block truncate text-sm text-muted">{r.area}</span>}</span>
+                        <Icon name={KIND_ICON[r.kind ?? ''] ?? 'pin'} className="size-5 shrink-0 text-teal" />
+                        <span className="min-w-0"><span className="block truncate font-semibold text-ink">{r.name}</span>{(r.kind || r.area) && <span className="block truncate text-sm text-muted">{[r.kind, r.area].filter(Boolean).join(', ')}</span>}</span>
                       </button>
                     </li>
                   ))}
@@ -133,17 +150,27 @@ export function Where({ c, activity, startAt, hours, spot, setSpot, note, setNot
 
       {msg && <p role="alert" className="enter mt-3 text-sm text-error">{msg}</p>}
 
-      {places.length > 0 && (
-        <fieldset className="mt-4 min-w-0">
-          <legend className="label">{limited ? `${c.name} meets only at these places` : 'Or pick a well-known place'}</legend>
+      {!limited && (
+        <div role="group" aria-label="Browse places by kind" className="-mx-(--gutter) mt-3 flex gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]">
+          {BROWSE.map(([label, kind]) => (
+            <button key={kind} type="button" aria-pressed={browse === kind} onClick={() => look(kind)}
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold ring-1 ring-inset transition-colors duration-(--dur-short) ${browse === kind ? 'bg-teal text-accent-ink ring-teal' : 'bg-surface text-ink ring-edge hover:bg-paper-2'}`}>{label}</button>
+          ))}
+        </div>
+      )}
+      {browse && !cards.length && <p role="status" className="mt-4 text-sm text-ink-2">{near?.kind !== browse ? 'Looking nearby…' : near.failed ? 'Search isn’t working right now. Tap the map instead.' : 'We don’t know any here yet. Tap the map to choose the place yourself.'}</p>}
+
+      {cards.length > 0 && (
+        <fieldset className="mt-3 min-w-0">
+          <legend className="label">{limited ? `${c.name} meets only at these places` : browse ? `${cards.length} nearby` : 'Or pick a well-known place'}</legend>
           <div className="-mx-(--gutter) flex gap-2 overflow-x-auto px-(--gutter) pb-1 [scrollbar-width:none]">
-            {places.map(p => {
-              const on = spot?.venueId === p.id;
+            {cards.map(p => {
+              const on = p.on;
               return (
-                <button key={p.id} type="button" aria-pressed={on} disabled={!!p.closed} onClick={() => choose({ venueId: p.id, name: p.name, area: p.area, at: p.at })}
-                  className={`flex min-h-12 shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors duration-(--dur-short) focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:bg-paper-2 ${on ? 'border-teal bg-teal-50' : 'border-rule bg-surface enabled:hover:border-edge'}`}>
-                  <Icon name={on ? 'check' : KIND_ICON[p.kind] ?? 'pin'} className={`size-5 shrink-0 ${p.closed ? 'text-muted' : 'text-teal'}`} />
-                  <span className="text-sm leading-tight"><span className={`block font-semibold ${p.closed ? 'text-muted' : 'text-ink'}`}>{p.name}</span><span className="text-muted">{p.closed || (p.name.includes(p.area) ? p.kind : p.area)}</span></span>
+                <button key={p.id} type="button" aria-pressed={on} disabled={p.closed} onClick={() => choose(p.to)}
+                  className={`flex min-h-12 max-w-64 shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors duration-(--dur-short) focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:bg-paper-2 ${on ? 'border-teal bg-teal-50' : 'border-rule bg-surface enabled:hover:border-edge'}`}>
+                  <Icon name={on ? 'check' : p.icon} className={`size-5 shrink-0 ${p.closed ? 'text-muted' : 'text-teal'}`} />
+                  <span className="min-w-0 text-sm leading-tight"><span className={`block truncate font-semibold ${p.closed ? 'text-muted' : 'text-ink'}`}>{p.name}</span><span className="block truncate text-muted">{p.sub}</span></span>
                 </button>
               );
             })}

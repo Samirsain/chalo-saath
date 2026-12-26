@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "check": "node lib/rules.check.ts",
-    "check:db": "node scripts/db.check.mjs"
+    "check:db": "node scripts/db.check.mjs",
+    "places": "node scripts/places.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
@@ -24,6 +25,8 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
+    "hyparquet": "^1.35.3",
+    "hyparquet-compressors": "^1.1.5",
     "pg": "^8.23.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"

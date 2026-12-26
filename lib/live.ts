@@ -3,10 +3,10 @@
 // Screens keep writing through update(); push() turns each change into the matching insert or update.
 // Row Level Security, column grants and triggers (supabase/migrations) decide what each person may read and change.
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { register, type Booking, type Customer, type Message, type State } from './data';
+import { register, type Booking, type CityKey, type Customer, type Message, type State } from './data';
 import { COMPANION_COLS, toCompanion } from './directory';
 import { loadMine } from './media';
-import { setLocal, snapshot } from './store';
+import { setLocal, snapshot, update } from './store';
 import { supabase, type Role } from './supabase';
 
 type Row = Record<string, unknown>;
@@ -34,7 +34,7 @@ let channel: RealtimeChannel | null = null;
 let liveUser: string | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 let epoch = 0; // goes up on sign-out, so a load that was still running can't sign the person back in
-const GUEST: Partial<State> = { live: false, signedIn: false, verified: false, loadError: false, photo: undefined, bio: undefined, media: [], companionLive: false, emergency: null, me: { customer: '', companion: '' }, bookings: [], messages: [], reports: [], sos: [], questions: {}, answers: {}, inbox: [], blocked: [] };
+const GUEST: Partial<State> = { live: false, signedIn: false, verified: false, loadError: false, photo: undefined, bio: undefined, city: undefined, media: [], companionLive: false, emergency: null, me: { customer: '', companion: '' }, bookings: [], messages: [], reports: [], sos: [], questions: {}, answers: {}, inbox: [], blocked: [] };
 
 /** Signed out: no bookings, no chat. */
 export function goGuest() {
@@ -84,7 +84,7 @@ async function load(force: boolean): Promise<void> {
     live: true, signedIn: true, ready: true, needsAccount: false, loadError: false, companionLive: !!comp?.live,
     verified: true, // ponytail: ID and selfie checks aren't built yet, so any account may book; gate on customers.verified once KYC ships
     me: { customer: (me?.id as string) ?? '', companion: (comp?.id as string) ?? '' },
-    photo: opt(me?.photo_url), bio: (me?.bio as string) ?? '', emergency: em.data ?? null,
+    photo: opt(me?.photo_url), bio: (me?.bio as string) ?? '', city: opt<State['city']>(me?.city), emergency: em.data ?? null,
     ...(comp ? { profile: { bio: (comp.bio as string) ?? '', rates: (comp.activities as State['profile']['rates']) ?? {}, availability: (comp.availability as State['profile']['availability'])?.length ? comp.availability as State['profile']['availability'] : Array(7).fill(null), languages: (comp.languages as string[]) ?? [], minOutings: (comp.min_outings as number) ?? 0, online: comp.online !== false, venues: opt(comp.venue_ids) } } : {}),
     bookings: rows.map((r, i) => toBooking(r, codes[i])), messages: ((msgs ?? []) as Row[]).map(toMessage),
     reports: [], sos: [], blocked: ((bl.data ?? []) as Row[]).map(r => r.booking_id as string), syncError: undefined,
@@ -216,6 +216,16 @@ export async function push(prev: State, next: State): Promise<boolean> {
 export async function startOuting(bookingId: string, code: string): Promise<boolean | null> {
   const { data, error } = await supabase.rpc('start_outing', { b: bookingId, code });
   return error ? null : data === true;
+}
+
+/** Changes the customer's city. Saved before the screen changes, because the database decides which companions come back. Returns an error message, or null. */
+export async function saveCity(city: CityKey): Promise<string | null> {
+  const { live, me } = snapshot();
+  if (!live) { void update(() => ({ city })); return null; } // the local design review
+  const { data, error } = await supabase.from('customers').update({ city }).eq('id', me.customer).select('id');
+  if (error || !data.length) return 'We couldn’t save your city. Check your connection and try again.';
+  setLocal({ city });
+  return null;
 }
 
 /** Adds the other profile to the same login. A new companion profile stays hidden until a person approves it. Returns an error message, or null. */

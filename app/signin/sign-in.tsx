@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useMyCity } from '@/components/city';
 import { GoogleButton } from '@/components/google-button';
 import { Icon, type IconName } from '@/components/icons';
 import { Logo } from '@/components/ui';
@@ -38,7 +39,8 @@ export function SignIn() {
   const [role, setRole] = useState<Role>(forPartner ? 'companion' : 'customer');
   const [name, setName] = useState('');
   const [dob, setDob] = useState('');
-  const [city, setCity] = useState<CityKey>('jaipur');
+  const [city, setCity] = useState<CityKey | ''>(''); // no default: it decides which companions they see
+  const place = useMyCity(c => { setCity(c); setErr(''); });
   const [gender, setGender] = useState('');
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -134,6 +136,7 @@ export function SignIn() {
     if (name.trim().split(/\s+/).length < 2) return setErr('Enter your full name, first and last.');
     if (!dob) return setErr('Enter your date of birth.');
     if (dob > adultBy()) return setErr('You must be 18 or older to use Chalo Saath.');
+    if (!city) return setErr('Choose your city.');
     if (!agree) return setErr('Please confirm you are 18 or older and will meet only in public places.');
     setBusy(true);
     const failed = await createAccount({ role, full_name: name, dob, city, gender });
@@ -255,14 +258,17 @@ export function SignIn() {
               </div>
               <label className="block"><span className="label">Full name</span><input className="field min-h-12" autoComplete="name" maxLength={80} value={name} onChange={e => { setName(e.target.value); setErr(''); }} /></label>
               <label className="block"><span className="label">Date of birth</span><input className="field min-h-12" type="date" min="1920-01-01" max={adultBy()} autoComplete="bday" value={dob} onChange={e => { setDob(e.target.value); setErr(''); }} /></label>
-              <div className="grid grid-cols-2 items-end gap-3">
-                <label className="block"><span className="label">City</span>
-                  <select className="field min-h-12" value={city} onChange={e => setCity(e.target.value as CityKey)}>{(Object.keys(CITIES) as CityKey[]).map(k => <option key={k} value={k}>{CITIES[k].name}</option>)}</select>
-                </label>
-                <label className="block"><span className="label">Gender (optional)</span>
-                  <select className="field min-h-12" value={gender} onChange={e => setGender(e.target.value)}><option value="">Prefer not to say</option><option>Woman</option><option>Man</option><option>Another</option></select>
-                </label>
+              <div>
+                <label className="label" htmlFor="city">City</label>
+                <div className="flex gap-2">
+                  <select id="city" className="field min-h-12 flex-1" value={city} onChange={e => { setCity(e.target.value as CityKey); setErr(''); }} aria-describedby="city-note"><option value="" disabled>Choose your city</option>{(Object.keys(CITIES) as CityKey[]).map(k => <option key={k} value={k}>{CITIES[k].name}</option>)}</select>
+                  <button type="button" className="btn-ghost min-h-12 shrink-0" disabled={place.locating} onClick={place.locate}><Icon name="locate" className="size-5" />{place.locating ? 'Finding…' : 'Locate me'}</button>
+                </div>
+                <p id="city-note" role="status" className={`mt-1.5 text-sm ${place.msg ? 'text-error' : 'text-muted'}`}>{place.msg || (role === 'companion' ? 'Customers in this city will see you.' : 'You’ll see companions from this city.')}</p>
               </div>
+              <label className="block"><span className="label">Gender (optional)</span>
+                <select className="field min-h-12" value={gender} onChange={e => setGender(e.target.value)}><option value="">Prefer not to say</option><option>Woman</option><option>Man</option><option>Another</option></select>
+              </label>
               <label className="flex min-h-11 cursor-pointer gap-3 text-sm text-ink-2">
                 <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={agree} onChange={e => { setAgree(e.target.checked); setErr(''); }} />
                 <span>I confirm I am 18 or older and will meet only in public places.</span>

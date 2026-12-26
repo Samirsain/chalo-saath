@@ -29,10 +29,10 @@ async function read<T extends { error: unknown }>(ask: (signal: AbortSignal) => 
   return ask(AbortSignal.timeout(5000));
 }
 
-/** Everyone taking bookings. A read that still fails throws, so nobody sees "no companions" because of a network blip. */
-export async function getCompanions(): Promise<Companion[]> {
-  if (review) return COMPANIONS;
-  const { data, error } = await read(signal => supabase.from('companions').select(COMPANION_COLS).eq('live', true).eq('online', true).order('rating', { ascending: false, nullsFirst: false }).abortSignal(signal));
+/** Everyone taking bookings in a city. The database only sends companions from the customer's own city (migration 0016). A read that still fails throws, so nobody sees "no companions" because of a network blip. */
+export async function getCompanions(city: string): Promise<Companion[]> {
+  if (review) return COMPANIONS.filter(c => c.city === city);
+  const { data, error } = await read(signal => supabase.from('companions').select(COMPANION_COLS).eq('city', city).eq('live', true).eq('online', true).order('rating', { ascending: false, nullsFirst: false }).abortSignal(signal));
   if (error) throw new Error(`Directory: ${error.message}`);
   // A companion needs at least one activity with a price to be bookable.
   const list = ((data ?? []) as Row[]).map(toCompanion).filter(c => Object.keys(c.activities).length > 0);
