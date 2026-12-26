@@ -13,7 +13,7 @@ export default function Legal() {
           <h2 className="text-xl">Terms of use (summary)</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
             <li>You must be 18 or older. ID and selfie verification will be required for booking and hosting once it launches.</li>
-            <li>Outings are public, platonic and time-boxed, at approved venues only.</li>
+            <li>Outings are public, platonic and time-boxed, in public places only. Never at homes, hotels or other private places.</li>
             <li>Payment is made in person at the meetup, by UPI QR or cash, at the price shown in the app. Never in advance.</li>
             <li>Companions are independent service providers who set their own rates and can decline any booking.</li>
             <li>Prohibited: requests for physical or sexual services, contact sharing, harassment, fraud and fake identities.</li>
@@ -24,6 +24,7 @@ export default function Legal() {
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
             <li>We ask for your consent separately for each purpose: verification, location sharing during outings, and keeping chat records for safety.</li>
             <li>From ID checks we keep only the result, your name, date of birth and a masked ID. Never your full Aadhaar number.</li>
+            <li>Maps come from OpenFreeMap and place names from Photon, both built on OpenStreetMap. They receive the area you look at, and the words you search or the spot you pin. We never send them your name or account.</li>
             <li>Chat text is kept for 180 days, then deleted.</li>
             <li>You can download your data, withdraw consent or delete your account from Account settings.</li>
             <li>We never send chat text or ID data to analytics tools.</li>

@@ -10,14 +10,16 @@ import { setLocal, snapshot } from './store';
 import { supabase, type Role } from './supabase';
 
 type Row = Record<string, unknown>;
-const BOOKING_COLS = 'id, customer_id, companion_id, activity, venue_id, start_at, hours, rate, status, refund, rated_by_customer, rated_by_companion, risk, hold_reason, created_at';
+const BOOKING_COLS = 'id, customer_id, companion_id, activity, venue_id, place_name, place_area, place_lng, place_lat, place_note, start_at, hours, rate, status, refund, rated_by_customer, rated_by_companion, risk, hold_reason, created_at';
 export const CUSTOMER_COLS = 'id, first_name, city, verified, rating, outings, bio, photo_url, created_at';
 const ms = (t: unknown) => Date.parse(String(t));
 const opt = <T,>(v: unknown) => (v ?? undefined) as T | undefined;
 
 const toBooking = (r: Row, code = ''): Booking => ({
   id: r.id as string, customerId: r.customer_id as string, companionId: r.companion_id as string, activity: r.activity as Booking['activity'],
-  venueId: r.venue_id as string, startAt: ms(r.start_at), hours: r.hours as number, rate: r.rate as number, status: r.status as Booking['status'],
+  venueId: opt(r.venue_id), note: opt(r.place_note),
+  place: r.place_name == null ? undefined : { name: r.place_name as string, area: (r.place_area as string) ?? '', at: [Number(r.place_lng), Number(r.place_lat)] },
+  startAt: ms(r.start_at), hours: r.hours as number, rate: r.rate as number, status: r.status as Booking['status'],
   startCode: code, createdAt: ms(r.created_at), refund: opt(r.refund), ratedByCustomer: opt(r.rated_by_customer),
   ratedByCompanion: opt(r.rated_by_companion), risk: opt(r.risk), holdReason: opt(r.hold_reason),
 });
@@ -161,7 +163,7 @@ export async function push(prev: State, next: State): Promise<boolean> {
   for (const b of next.bookings) {
     const old = before.get(b.id);
     if (!old) {
-      const { error } = await supabase.from('bookings').insert({ id: b.id, customer_id: b.customerId, companion_id: b.companionId, activity: b.activity, venue_id: b.venueId, start_at: new Date(b.startAt).toISOString(), hours: b.hours, rate: b.rate });
+      const { error } = await supabase.from('bookings').insert({ id: b.id, customer_id: b.customerId, companion_id: b.companionId, activity: b.activity, venue_id: b.venueId ?? null, place_name: b.place?.name ?? null, place_area: b.place?.area ?? null, place_lng: b.place?.at[0] ?? null, place_lat: b.place?.at[1] ?? null, place_note: b.note ?? null, start_at: new Date(b.startAt).toISOString(), hours: b.hours, rate: b.rate });
       check('your request', error, () => setLocal({ bookings: snapshot().bookings.filter(x => x.id !== b.id) }));
     } else if (old !== b) {
       const patch: Row = { refund: b.refund ?? null, rated_by_customer: b.ratedByCustomer ?? null, rated_by_companion: b.ratedByCompanion ?? null, hold_reason: b.holdReason ?? null };

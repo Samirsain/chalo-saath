@@ -1,6 +1,6 @@
 // Run: node lib/rules.check.ts   (Node 24 strips types natively)
 import assert from 'node:assert/strict';
-import { checkMessage, refundPercent, slotProblem, price, atIST, lapsed, indianMobile } from './rules.ts';
+import { checkMessage, refundPercent, slotProblem, price, atIST, lapsed, indianMobile, istDay, weekday, startHours, placeProblem, km } from './rules.ts';
 
 const blocked = (s: string) => checkMessage(s).action === 'block';
 const flagged = (s: string) => checkMessage(s).action === 'flag';
@@ -55,6 +55,24 @@ assert(!lapsed({ ...asked, status: 'accepted' }, now + 99 * 36e5));
 // emergency contact numbers
 for (const n of ['9812345678', '98123 45678', '+91 98123-45678', '09812345678', '919812345678']) assert.equal(indianMobile(n), '+919812345678');
 for (const n of ['12345', '5812345678', '98123456789', 'abc', '']) assert.equal(indianMobile(n), null);
+
+// booking times: only hours that can really be booked are offered
+const sat = Date.UTC(2026, 11, 26, 5, 0); // Saturday 26 December 2026, 10:30am in India
+assert.equal(istDay(sat), Date.UTC(2026, 11, 25, 18, 30));
+assert.equal(istDay(Date.UTC(2026, 11, 25, 19, 0)), istDay(sat)); // 00:30 in India is already the 26th
+assert.equal(weekday(istDay(sat)), 5);
+assert.deepEqual(startHours([9, 14], 2, istDay(sat), sat), [11, 12]); // 9 and 10 have passed; 1pm would run past 2pm
+assert.deepEqual(startHours([9, 14], 2, istDay(sat) + 864e5, sat), [9, 10, 11, 12]);
+assert.deepEqual(startHours([6, 23], 4, istDay(sat) + 864e5, sat), [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]); // never before 8am or past 10pm
+assert.deepEqual(startHours([17, 18], 2, istDay(sat) + 864e5, sat), []);
+assert.deepEqual(startHours(null, 1, istDay(sat), sat), []);
+
+// places a customer names: public ones pass, private ones don't
+for (const p of ['Central Park, gate 2', 'Ghanta Ghar', 'Kitab Ghar Book Café', 'Masala Chowk', 'The Tea Room', 'Government PG College']) assert.equal(placeProblem(p), null, p);
+for (const p of ['', '  a ', 'Hotel Rajmahal', 'OYO 4521', 'mera ghar', 'My place', 'Flat 12, Sunrise', 'room no 4', 'Shanti Apartments', 'Sharma farm house', 'call 98765 43210']) assert(placeProblem(p), p);
+
+// distance: Albert Hall to Amer Fort is about 9 km
+assert(Math.abs(km([75.8195, 26.91169], [75.85008, 26.98607]) - 8.8) < 0.3);
 
 // money: no platform fee for now, so the customer pays exactly what the companion receives
 assert.deepEqual(price(450, 2), { subtotal: 900, fee: 0, gst: 0, total: 900, net: 900 });

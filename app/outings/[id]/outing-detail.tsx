@@ -5,8 +5,9 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
 import { Chat, ReportForm, ShareLocation, SosButton } from '@/components/outing';
+import { PlaceCard } from '@/components/place';
 import { Avatar, Empty, RuleNote, StatusChip } from '@/components/ui';
-import { ACTIVITIES, companion, customer, venue, type Booking, type Status } from '@/lib/data';
+import { ACTIVITIES, companion, customer, placeLine, placeOf, type Booking, type Status } from '@/lib/data';
 import { hoursLabel, inr, span, when } from '@/lib/format';
 import { ACCEPT_WINDOW_H, lapsed, price, refundPercent } from '@/lib/rules';
 import { startOuting } from '@/lib/live';
@@ -34,7 +35,7 @@ export function OutingDetail({ id }: { id: string }) {
 
   const c = companion(b.companionId) ?? { name: 'Companion', tint: 'var(--color-teal)', photo: undefined };
   const cu = customer(b.customerId);
-  const v = venue(b.venueId);
+  const v = placeOf(b);
   const other = side === 'customer' ? c.name : cu.name;
   const p = price(b.rate, b.hours);
   const endAt = b.startAt + b.hours * 36e5;
@@ -54,7 +55,7 @@ export function OutingDetail({ id }: { id: string }) {
           <Avatar name={other} tint={side === 'customer' ? c.tint : 'var(--color-deep)'} src={side === 'customer' ? c.photo : cu.photo} size="size-14" face={side === 'customer' ? b.companionId : undefined} />
           <div className="min-w-0 flex-1">
             <h1 className="text-section leading-tight">{ACTIVITIES[b.activity].label} with {other}</h1>
-            <p className="mt-1 text-sm text-muted">{span(b.startAt, b.hours)}<br />{v.name.includes(v.area) ? v.name : `${v.name}, ${v.area}`}</p>
+            <p className="mt-1 text-sm text-muted">{span(b.startAt, b.hours)}<br />{placeLine(v)}</p>
           </div>
         </div>
         {stepIdx >= 0 ? (
@@ -72,12 +73,19 @@ export function OutingDetail({ id }: { id: string }) {
 
       <StatePanel key={b.status} expired={expired} b={b} side={side} other={other} endAt={endAt} net={p.net} />
 
+      {(live || (b.status === 'requested' && !expired)) && (
+        <section className="border-t border-rule px-(--gutter) py-5" aria-labelledby="place">
+          <h2 id="place" className="mb-3 text-title">Meeting place</h2>
+          <PlaceCard b={b} />
+        </section>
+      )}
+
       <Chat bookingId={b.id} me={side} otherName={other} open={chatOpen} onReport={() => setReporting(true)} docked={b.status !== 'checked_in'} />
 
       <section className="border-t border-rule px-(--gutter) py-5" aria-labelledby="details">
         <h2 id="details" className="text-title">Details</h2>
         <dl className="mt-2 divide-y divide-rule text-sm">
-          <Row k="Venue" v={`${v.name} (${v.kind})`} />
+          <Row k="Place" v={v.name} />
           <Row k="Duration" v={hoursLabel(b.hours)} />
           <Row k="Pay at the meetup" v={inr(p.total)} />
           <Row k="Booking" v={b.id} />
@@ -129,7 +137,7 @@ function StatePanel({ b, side, other, endAt, net, expired }: { expired: boolean;
 
     case 'accepted':
       return (
-        <Panel icon="pin" title={`Meet at ${venue(b.venueId).name}`}>
+        <Panel icon="pin" title={`Meet at ${placeOf(b).name}`}>
           {side === 'customer' ? (
             <div className="flex flex-wrap items-center gap-4 rounded-xl bg-teal-50 p-4">
               <div>
@@ -154,7 +162,7 @@ function StatePanel({ b, side, other, endAt, net, expired }: { expired: boolean;
               {codeErr && <p id="code-err" role="alert" className="enter w-full text-sm text-error">{codeErr}</p>}
             </form>
           )}
-          <ShareLocation venueName={venue(b.venueId).name} />
+          <ShareLocation venueName={placeOf(b).name} />
           <div className="border-t border-rule pt-4">
             {!confirmCancel ? (
               <button className="min-h-11 text-sm font-semibold text-muted underline underline-offset-4" onClick={() => setConfirmCancel(true)}>Cancel this outing</button>
@@ -185,7 +193,7 @@ function StatePanel({ b, side, other, endAt, net, expired }: { expired: boolean;
             </div>
           ) : null}
           <p className="text-sm text-muted">SOS stays at the bottom of the screen for the whole outing.{side === 'companion' ? ` ${other} pays you ${inr(net)} now, by UPI QR or cash.` : ` Pay ${other} ${inr(net)} now, by UPI QR or cash.`}</p>
-          <ShareLocation venueName={venue(b.venueId).name} />
+          <ShareLocation venueName={placeOf(b).name} />
           <button className="btn-ghost w-full" disabled={busy} onClick={() => move(b.id, 'completed', {}, 'The outing ended. Chat stays open for 24 hours.')}>{now >= endAt ? 'Finish outing' : 'End the outing now'}</button>
         </Panel>
       );

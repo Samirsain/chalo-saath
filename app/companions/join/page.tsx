@@ -15,7 +15,7 @@ const NEEDS: [IconName, string, string][] = [
 ];
 
 const CONDUCT = [
-  'Meet only at the approved public venue in the booking, between 8am and 10pm.',
+  'Meet only at the public place in the booking, between 8am and 10pm.',
   'Keep every message and call inside the app. Never share numbers, handles or UPI IDs.',
   'Never ask for money before the meetup, or more than the price shown in the app.',
   'Decline anything that doesn’t feel right. Declining never counts against you.',

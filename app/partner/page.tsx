@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { Empty, StatusChip } from '@/components/ui';
-import { ACTIVITIES, companion, customer, venue } from '@/lib/data';
+import { ACTIVITIES, companion, customer, placeOf } from '@/lib/data';
 import { inr, span, when } from '@/lib/format';
 import { lapsed, price } from '@/lib/rules';
 import { useDemo, useNow } from '@/lib/store';
@@ -43,7 +43,7 @@ export default function Dashboard() {
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-ink">{ACTIVITIES[b.activity].label} with {customer(b.customerId).name}</p>
-                    <p className="mt-0.5 text-sm text-muted">{span(b.startAt, b.hours)}<br />{venue(b.venueId).name}</p>
+                    <p className="mt-0.5 text-sm text-muted">{span(b.startAt, b.hours)}<br />{placeOf(b).name}</p>
                   </div>
                   <StatusChip status={b.status} />
                 </div>

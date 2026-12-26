@@ -15,6 +15,7 @@ const as = async (uid, sql, args = []) => {
 // The exact column lists the app asks for, so a missing grant fails here first.
 const COMPANION_COLS = readFileSync('lib/directory.ts', 'utf8').match(/COMPANION_COLS = '([^']+)'/)[1];
 const CUSTOMER_COLS = readFileSync('lib/live.ts', 'utf8').match(/CUSTOMER_COLS = '([^']+)'/)[1];
+const BOOKING_COLS = readFileSync('lib/live.ts', 'utf8').match(/BOOKING_COLS = '([^']+)'/)[1];
 const visitor = async sql => {
   try { await c.query('savepoint v; set local role anon'); const r = await c.query(sql); await c.query('reset role; release savepoint v'); return r.rows; }
   catch (e) { await c.query('rollback to savepoint v; reset role'); return { error: e.message }; }
@@ -23,7 +24,7 @@ const ok = (name, pass, got) => console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}$
 try {
   await c.query(`begin; set local lock_timeout = '5s'`);
   // The newest migrations run here too (they are safe to repeat), so they are tested before anyone applies them.
-  for (const f of ['0014_directory_needs_login']) await c.query(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+  for (const f of ['0014_directory_needs_login', '0015_customer_places']) await c.query(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   await c.query(`insert into auth.users (id, email, aud, role) values ($1, 't1@test.invalid', 'authenticated', 'authenticated'), ($2, 't2@test.invalid', 'authenticated', 'authenticated')`, [U1, U2]);
   await c.query(`insert into customers (id, user_id, name, dob, city) values ('u-test1', $1, 'Test Customer', '1998-04-02', 'jaipur')`, [U1]);
   await c.query(`insert into companions (id, user_id, name, city, live, dob, activities) values ('c-test2', $1, 'Test Companion', 'jaipur', true, '1999-01-15', '{"walk": 400}')`, [U2]);
@@ -40,6 +41,31 @@ try {
   ok('customer cannot set their own price', /price/.test(r.error), r);
   r = await ask('b-night', `${TOMORROW} + interval '11 hours', 2, 400`);
   ok('outings cannot run past 10pm', /10pm/.test(r.error), r);
+  // The customer's own meeting place
+  const pin = (id, name, lng, lat, note = null) => as(U1, `insert into bookings (id, customer_id, companion_id, activity, place_name, place_area, place_lng, place_lat, place_note, start_at, hours, rate) values ('${id}', 'u-test1', 'c-test2', 'walk', $1, 'Ram Niwas Garden', $2, $3, $4, ${TOMORROW}, 2, 400)`, [name, lng, lat, note]);
+  r = await pin('b-pin', 'Masala Chowk', 75.8195, 26.91, 'Main gate, next to the ticket counter');
+  ok('customer can choose their own public place', !r.error, r);
+  r = await as(U2, `select ${BOOKING_COLS} from bookings where id = 'b-pin'`);
+  ok('companion sees the place and the note', r[0]?.place_name === 'Masala Chowk' && r[0].place_lat === 26.91 && /ticket counter/.test(r[0].place_note), r);
+  for (const bad of ['Hotel Rajmahal', 'mera ghar', 'Flat 12, Sunrise', 'OYO 4521']) { r = await pin('b-priv', bad, 75.8195, 26.91); ok(`"${bad}" is refused`, /public places/.test(r.error), r); }
+  r = await pin('b-ghar', 'Ghanta Ghar', 75.8195, 26.91);
+  ok('"Ghanta Ghar" is allowed', !r.error, r);
+  r = await pin('b-far', 'India Gate', 77.2295, 28.6129);
+  ok('a place in another city is refused', /city/.test(r.error), r);
+  r = await pin('b-nowhere', 'Somewhere', null, null);
+  ok('a place without a position is refused', !!r.error, r);
+  r = await pin('b-num', 'Masala Chowk', 75.8195, 26.91, 'call me on 98765 43210');
+  ok('a phone number in the note is refused', /Phone numbers/.test(r.error), r);
+  r = await as(U1, `insert into bookings (id, customer_id, companion_id, activity, start_at, hours, rate) values ('b-none', 'u-test1', 'c-test2', 'walk', ${TOMORROW}, 2, 400)`);
+  ok('a booking without any place is refused', !!r.error, r);
+  r = await as(U1, `update bookings set place_name = 'Elsewhere' where id = 'b-pin'`);
+  ok('the place cannot be changed after sending', !!r.error, r);
+  await c.query(`update companions set venue_ids = array[$1] where id = 'c-test2'`, [v]);
+  r = await pin('b-lim', 'Masala Chowk', 75.8195, 26.91);
+  ok('a companion with their own list only gets those places', /places they chose/.test(r.error), r);
+  await c.query(`update companions set venue_ids = null where id = 'c-test2'`);
+  r = (await visitor(`select place_name from bookings`));
+  ok('a visitor cannot read meeting places', !!r.error, r);
   r = await as(U1, `update bookings set status = 'accepted' where id = 'b-test'`);
   ok('customer cannot accept their own request', !!r.error, r);
   r = await as(U1, `insert into messages (booking_id, sender, body) values ('b-test', 'customer', 'too early')`);

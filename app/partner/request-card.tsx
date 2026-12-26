@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
+import { PlaceCard } from '@/components/place';
 import { Avatar, Stars } from '@/components/ui';
-import { ACTIVITIES, customer, venue, type Booking } from '@/lib/data';
+import { ACTIVITIES, customer, type Booking } from '@/lib/data';
 import { hoursLabel, inr, span } from '@/lib/format';
 import { ACCEPT_WINDOW_H, price } from '@/lib/rules';
 import { uid, update, useDemo, useNow } from '@/lib/store';
@@ -22,7 +23,6 @@ export function RequestCard({ b }: { b: Booking }) {
   const [busy, setBusy] = useState(false);
   const reply = async (s: 'accepted' | 'declined') => { setBusy(true); await answer(b, s); setBusy(false); };
   const cu = customer(b.customerId);
-  const v = venue(b.venueId);
   const p = price(b.rate, b.hours);
   const left = Math.max(0, b.createdAt + ACCEPT_WINDOW_H * 36e5 - now);
   const belowGate = cu.outings < profile.minOutings;
@@ -32,7 +32,7 @@ export function RequestCard({ b }: { b: Booking }) {
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-display text-title leading-snug font-semibold text-ink">{ACTIVITIES[b.activity].label}, {hoursLabel(b.hours)}</p>
-          <p className="text-sm text-muted">{span(b.startAt, b.hours)}, {v.name.includes(v.area) ? v.name : `${v.name}, ${v.area}`}</p>
+          <p className="text-sm text-muted">{span(b.startAt, b.hours)}</p>
         </div>
         <div className="text-right">
           <p className="font-display text-2xl font-bold text-teal tabular-nums">{inr(p.net)}</p>
@@ -46,6 +46,7 @@ export function RequestCard({ b }: { b: Booking }) {
           <p className="text-muted">{cu.outings} completed {cu.outings === 1 ? 'outing' : 'outings'}, joined {cu.joinedDaysAgo === 0 ? 'today' : `${cu.joinedDaysAgo} ${cu.joinedDaysAgo === 1 ? 'day' : 'days'} ago`}</p>
         </div>
       </div>
+      <PlaceCard b={b} folded directions={false} />
       {(b.risk?.length || belowGate) && (
         <ul className="space-y-1 rounded-xl bg-marigold-50 p-3 text-sm text-marigold-ink">
           {b.risk?.map(r => <li key={r} className="flex gap-2"><Icon name="flag" className="mt-0.5 size-4 shrink-0" />{r}</li>)}

@@ -9,7 +9,7 @@ export const metadata = { title: 'How it works' };
 const CUSTOMER: [IconName, string, string][] = [
   ['user', 'Create your free account', 'Sign in with Google or your email and confirm you are 18 or older. It takes about a minute.'],
   ['search', 'Find a companion', 'See every companion’s activities, prices, hours and reviews. Only first names show. Add an emergency contact in your settings.'],
-  ['pin', 'Book an activity', 'Choose the activity, a date and time between 8am and 10pm, a duration of 1 to 4 hours (up to 8 for a daytime event), and a venue from the approved list.'],
+  ['pin', 'Book an activity', 'Choose the activity, a day your companion is free, a time between 8am and 10pm and 1 to 4 hours (up to 8 for an event). Then put the pin on a public place and write where exactly to meet.'],
   ['wallet', 'Pay at the meetup', 'Nothing is paid in advance. Your companion has 6 hours to accept. At the meetup, after the start code, pay the price shown in the app by UPI QR or cash.'],
   ['chat', 'Coordinate in the app', 'Once accepted, a chat opens for this booking only. Phone numbers are never shown.'],
   ['check', 'Meet and check in', 'Show your 4-digit start code at the venue; your companion enters it to begin.'],
@@ -27,7 +27,7 @@ const COMPANION: [IconName, string, string][] = [
 ];
 
 const ALLOWED = ['Chai, coffee or a meal at a busy cafe', 'Walks through markets, gates and museums in daylight', 'A plus-one at a wedding, office party or college event', 'Shopping help in a bazaar or mall', 'Gym, badminton, cricket or a park walk', 'English or interview practice'];
-const NOT_ALLOWED = ['Homes, hotels, PGs, hostels, farmhouses or cars', 'Any address typed in by hand', 'Outings before 8am or after 10pm', 'Sharing phone numbers, social handles or UPI IDs', 'Paying or asking for money before the meetup, or more than the price shown', 'Any request for physical or romantic contact'];
+const NOT_ALLOWED = ['Homes, hotels, PGs, hostels, farmhouses or cars', 'Outings before 8am or after 10pm', 'Sharing phone numbers, social handles or UPI IDs', 'Paying or asking for money before the meetup, or more than the price shown', 'Any request for physical or romantic contact'];
 
 export default async function HowItWorks({ searchParams }: PageProps<'/how-it-works'>) {
   const forCompanions = (await searchParams).for === 'companions';

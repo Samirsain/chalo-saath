@@ -5,6 +5,12 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 
 export const clock = (h: number, m = 0) => `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h >= 12 ? 'pm' : 'am'}`;
 
+/** ["Sat", 27, "Dec"] in India time. */
+export function dayParts(ts: number): [string, number, string] {
+  const d = new Date(ts + IST);
+  return [DAY[d.getUTCDay()], d.getUTCDate(), MON[d.getUTCMonth()]];
+}
+
 export function when(ts: number): string {
   const d = new Date(ts + IST);
   return `${DAY[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}, ${clock(d.getUTCHours(), d.getUTCMinutes())}`;

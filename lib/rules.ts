@@ -50,6 +50,36 @@ export function slotProblem(startAt: number, hours: number, isEvent: boolean, ve
   return null;
 }
 
+/** Midnight in India at the start of the day `ts` falls on. */
+export const istDay = (ts: number) => Math.floor((ts + IST_OFFSET) / 864e5) * 864e5 - IST_OFFSET;
+/** Monday 0 to Sunday 6, for a day from istDay(). */
+export const weekday = (day: number) => (new Date(day + IST_OFFSET).getUTCDay() + 6) % 7;
+
+/** The hours an outing of this length can start on `day`: inside the companion's hours, between 8am and 10pm, and still ahead of now. */
+export function startHours(free: [number, number] | null | undefined, hours: number, day: number, now: number): number[] {
+  if (!free) return [];
+  const from = Math.ceil(Math.max(free[0], OPEN_HOUR)), last = Math.min(free[1], CLOSE_HOUR) - hours;
+  return Array.from({ length: Math.max(0, Math.floor(last - from) + 1) }, (_, i) => from + i).filter(h => day + h * 36e5 > now);
+}
+
+/** Kilometres between two [longitude, latitude] points. */
+export function km(a: [number, number], b: [number, number]): number {
+  const rad = Math.PI / 180, dLat = (b[1] - a[1]) * rad, dLng = (b[0] - a[0]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+// The same list guards the database (migration 0015). "Ghar" alone is fine: Ghanta Ghar and Kitab Ghar are public places.
+const PRIVATE_PLACE = /\b(hotels?|motels?|lodge|oyo|hostels?|guest\s?house|apartments?|farm\s?house|(my|mera|mere|your|his|her)\s+(home|house|flat|room|place|ghar|kamra)|(house|flat|room|plot)\s*(no\.?|number|#)?\s*\d+)\b/i;
+
+/** Why a place the customer named can't be used, or null. The companion also sees it on a map before accepting. */
+export function placeProblem(name: string): string | null {
+  if (name.trim().length < 3) return 'Give this place a name, like “Central Park, main gate”.';
+  if (PRIVATE_PLACE.test(name)) return 'Outings happen in public places, never hotels, homes or rooms. Please pick another place.';
+  const r = checkMessage(name);
+  return r.action === 'block' ? r.reason : null;
+}
+
 /** A request nobody answered in time: 6 hours, or the start of the outing if that comes first. */
 export function lapsed(b: { status: string; createdAt: number; startAt: number }, now: number): boolean {
   return b.status === 'requested' && now >= Math.min(b.createdAt + ACCEPT_WINDOW_H * 36e5, b.startAt);
@@ -85,7 +115,7 @@ const BLOCKS: [RegExp, string][] = [
   [/\b[\w.-]{2,}@[a-z]{2,}\b/, 'UPI IDs can’t be shared. You pay in person, at the meetup.'],
   [/(https?:\/\/|www\.|\b[\w-]+\.(com|in|me|io|net|org|ly|link|co)\b)/, 'Links can’t be shared in chat.'],
   [/\b(insta(gram)?|snap(chat)?|telegram|whats\s?app|facebook|fb|wa\.me)\b|(^|\s)@[a-z0-9_.]{3,}/, 'Social handles and other apps can’t be shared. Chat stays here for everyone’s safety.'],
-  [/\b(house|flat|room|plot|h)\s*(no\.?|number|#)\s*\d+/, 'Private addresses can’t be shared. Outings happen only at approved public venues.'],
+  [/\b(house|flat|room|plot|h)\s*(no\.?|number|#)\s*\d+/, 'Private addresses can’t be shared. Outings happen only in public places.'],
 ];
 
 function normalise(text: string): string {
@@ -106,6 +136,6 @@ export function checkMessage(text: string): FilterResult {
     return { action: 'block', reason: 'That message breaks the platonic rules. Requests for anything other than a public outing end accounts.' };
   }
   const risky = RISKY.find(w => hasWord(t, w));
-  if (risky) return { action: 'flag', reason: `Sent, and marked for our trust team because it mentions “${risky}”. Outings stay at approved public venues.` };
+  if (risky) return { action: 'flag', reason: `Sent, and marked for our trust team because it mentions “${risky}”. Outings stay in public places.` };
   return { action: 'send' };
 }

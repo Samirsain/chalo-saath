@@ -6,19 +6,19 @@ export const metadata = { title: 'Safety' };
 const LAYERS: { title: string; icon: IconName; items: [string, string][] }[] = [
   { title: 'Before the meeting', icon: 'id', items: [
     ['Adults only, reviewed companions', 'Everyone confirms a date of birth showing 18 or older, and our team approves every companion before they go live. ID and live selfie checks are being added.'],
-    ['Approved public venues only', 'Cafes, restaurants, malls, parks in daylight, museums, temples, gyms, event halls and wedding venues, curated per city. You can suggest a new public venue; our team approves it first.'],
-    ['Never a venue', 'Hotels and hotel rooms, homes, PGs and hostels, farmhouses, cars, late-night cinema shows, bars after 10pm, or any address typed in by hand.'],
+    ['Public places only', 'Parks, markets, monuments, cafes, restaurants, malls, museums, temples, gyms, event halls and wedding venues. The customer picks the place on a map; the companion sees it, with the exact meeting point, before accepting.'],
+    ['Never a meeting place', 'Hotels and hotel rooms, homes, PGs and hostels, farmhouses, cars, late-night cinema shows, or bars after 10pm. If a place looks private, decline it and report it.'],
     ['Fixed time windows', 'Between 8am and 10pm, for 1 to 4 hours (up to 8 for a daytime event).'],
     ['No contact sharing', 'Numbers, social handles, UPI IDs and addresses are blocked in profiles, chat and reviews.'],
     ['Risk checks before acceptance', 'New accounts, many bookings in one night, many different companions in a week, and late requests are reviewed by a person.'],
-    ['Companions stay in control', 'They choose their activities, venues, hours and which customers they accept, and can decline any booking without penalty.'],
+    ['Companions stay in control', 'They choose their activities, places, hours and which customers they accept, and can decline any booking without penalty.'],
   ] },
   { title: 'During the meeting', icon: 'pin', items: [
-    ['Start code', 'The outing begins only when your companion enters the 4-digit code from your phone, at the venue.'],
+    ['Start code', 'The outing begins only when your companion enters the 4-digit code from your phone, at the meeting place.'],
     ['Share your location', 'Text your location to your emergency contact in one tap, any time during the outing.'],
     ['SOS, always visible', 'One tap alerts our safety team and puts a call to 112, and a text to your emergency contact with your location, right in front of you. A discreet “fake call” lets anyone leave politely.'],
     ['Half-way check', 'A quiet “All good?” at the half-way point, with SOS one tap away.'],
-    ['Venue changes', 'Only to another approved venue, confirmed by both of you in the app.'],
+    ['Changing the place', 'Cancel and send a new request, so the new place is on the booking and both of you have agreed to it.'],
   ] },
   { title: 'After the meeting', icon: 'star', items: [
     ['Two-way ratings', 'Plus a private “felt unsafe” report that only our trust team sees.'],
@@ -31,7 +31,7 @@ const LAYERS: { title: string; icon: IconName; items: [string, string][] }[] = [
 // Promise cards: art where we have it, otherwise a compact row with the icon beside the text.
 const PROMISES: { title: string; text: string; icon: IconName; art?: string; alt: string }[] = [
   { title: 'Every companion is reviewed', text: 'Our team approves each companion and their photos before the profile goes live. ID and live selfie checks are being added.', icon: 'id', art: '/images/safety/everyone-verified.webp', alt: 'A young man taking a verification selfie beside an ID card with a green check and a shield' },
-  { title: 'Only public places', text: 'Approved cafes, museums, parks and event venues. Never homes, hotels or private places.', icon: 'pin', art: '/images/safety/public-places-only.webp', alt: 'A city map with pins on a cafe, a museum and a park, and a house crossed out' },
+  { title: 'Only public places', text: 'Parks, markets, cafes, museums and event venues. Never homes, hotels or private places.', icon: 'pin', art: '/images/safety/public-places-only.webp', alt: 'A city map with pins on a cafe, a museum and a park, and a house crossed out' },
   { title: 'SOS on every outing', text: 'One tap alerts our safety team, with a call to 112 and a text to your emergency contact.', icon: 'sos', art: '/images/safety/sos-one-tap.webp', alt: 'A young woman pointing to the red SOS button on her phone, linked to a safety shield and a support agent' },
   { title: 'Pay only at the meetup', text: 'The fixed price shown in the app, paid in person by UPI QR or cash. Never in advance, no deposits, no joining fees.', icon: 'wallet', alt: '' },
 ];
@@ -52,7 +52,7 @@ export default function Safety() {
       {/* Banner: the head and its line, then the owner's safety banner across the full measure */}
       <header className="grid gap-4 pt-6 pb-6">
         <h1 className="text-display-s">Public, platonic and time-boxed. Every time.</h1>
-        <p className="lead text-ink-2">Every rule here is enforced by the app, not left to chance. A suspicious booking is cancelled even if it costs us revenue.</p>
+        <p className="lead text-ink-2">The app checks these rules, and your companion sees the activity, time and exact place before saying yes. A suspicious booking is cancelled even if it costs us revenue.</p>
       </header>
       <Image src="/images/safety/safety-promises-banner.webp" alt="A shield linked to ID verification, SOS, a public cafe and a locked phone, above a busy park" width={1580} height={371} sizes="(min-width: 1440px) 1312px, 100vw" className="h-36 w-full rounded-card bg-cream object-cover" preload />
 

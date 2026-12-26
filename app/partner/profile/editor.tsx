@@ -21,7 +21,7 @@ export function ProfileEditor({ open, onOpen }: { open: Section | ''; onOpen: (s
   const { profile, me: ids } = useDemo();
   const { approved } = useSteps();
   const me = companion(ids.companion)!;
-  const cityVenues = VENUES.filter(v => v.city === me.city);
+  const cityVenues = VENUES.filter(v => v.city === me.city && v.at);
   const [draft, setDraft] = useState<Profile>(profile);
   const [saved, setSaved] = useState<Section | ''>('');
   const [busy, setBusy] = useState(false);
@@ -39,7 +39,7 @@ export function ProfileEditor({ open, onOpen }: { open: Section | ''; onOpen: (s
     if (s === 'bio') return !draft.bio.trim() ? 'Write a line or two about yourself.' : bioCheck.action === 'block' ? bioCheck.reason : '';
     if (s === 'languages') return draft.languages.length ? '' : 'Choose at least one language.';
     if (s === 'hours') return draft.availability.some(Boolean) ? '' : 'Choose at least one day.';
-    if (s === 'accept') return venues.length ? '' : 'Choose at least one venue you accept.';
+    if (s === 'accept') return !draft.venues || venues.length ? '' : 'Choose at least one place, or allow any public place.';
     const rates = Object.entries(draft.rates) as [ActivityKey, number][];
     const bad = rates.find(([, r]) => !(r >= RATE_RANGE.min && r <= RATE_RANGE.max));
     return !rates.length ? 'Choose at least one activity.' : bad ? `${ACTIVITIES[bad[0]].label}: the rate must be ${inr(RATE_RANGE.min)} to ${inr(RATE_RANGE.max)}.` : '';
@@ -49,7 +49,7 @@ export function ProfileEditor({ open, onOpen }: { open: Section | ''; onOpen: (s
     const p = problem(s);
     if (p) return setErr(p);
     setErr('');
-    const patch = pick({ ...draft, bio: draft.bio.trim(), venues: venues.length === cityVenues.length ? undefined : venues }, s); // all venues ticked means "any", so new ones are included
+    const patch = pick({ ...draft, bio: draft.bio.trim(), }, s);
     setBusy(true);
     const ok = await update(st => ({ profile: { ...st.profile, ...patch } }));
     setBusy(false);
@@ -64,7 +64,7 @@ export function ProfileEditor({ open, onOpen }: { open: Section | ''; onOpen: (s
     languages: profile.languages.join(', '),
     rates: (Object.entries(profile.rates) as [ActivityKey, number][]).map(([k, r]) => `${ACTIVITIES[k].short} ${inr(r)}`).join(', '),
     hours: profile.availability.every(Boolean) ? 'Every day' : DAYS.filter((_, i) => profile.availability[i]).join(', '),
-    accept: `${profile.minOutings ? `${profile.minOutings}+ outings` : 'Any customer'}, ${profile.venues ? `${profile.venues.length} ${profile.venues.length === 1 ? 'venue' : 'venues'}` : 'all venues'}`,
+    accept: `${profile.minOutings ? `${profile.minOutings}+ outings` : 'Any customer'}, ${profile.venues ? `${profile.venues.length} ${profile.venues.length === 1 ? 'place' : 'places'}` : 'any public place'}`,
   };
   const row = (s: Section, icon: IconName, label: string) => ({
     icon, label, open: open === s, saved: saved === s && !dirty(s),
@@ -149,11 +149,15 @@ export function ProfileEditor({ open, onOpen }: { open: Section | ''; onOpen: (s
           </select>
         </label>
         <fieldset className="mt-4">
-          <legend className="label">Venues I accept</legend>
-          {cityVenues.length === 0 && <p>Our team is still approving venues in your city.</p>}
-          {cityVenues.map(v => (
+          <legend className="label">Where I meet</legend>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-ink">
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={!draft.venues} disabled={!cityVenues.length} onChange={e => set({ venues: e.target.checked ? undefined : cityVenues.map(v => v.id) })} />
+            <span>Any public place the customer picks<span className="block text-muted">You see it on a map, with their note, before you accept.</span></span>
+          </label>
+          {draft.venues && <p className="enter mt-2">Only these places:</p>}
+          {draft.venues && cityVenues.map(v => (
             <label key={v.id} className="flex min-h-11 cursor-pointer items-center gap-3 text-ink">
-              <input type="checkbox" className="size-5 shrink-0" checked={venues.includes(v.id)} onChange={e => { const n = e.target.checked ? [...venues, v.id] : venues.filter(y => y !== v.id); set({ venues: n.length === cityVenues.length ? undefined : n }); }} />
+              <input type="checkbox" className="size-5 shrink-0" checked={venues.includes(v.id)} onChange={e => set({ venues: e.target.checked ? [...venues, v.id] : venues.filter(y => y !== v.id) })} />
               <span>{v.name}<span className="text-muted">, {v.kind.toLowerCase()}</span></span>
             </label>
           ))}

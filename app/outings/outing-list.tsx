@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { TabPanel, Tabs } from '@/components/tabs';
 import { Empty, PageHead, StatusChip } from '@/components/ui';
-import { ACTIVITIES, companion, venue, type Booking } from '@/lib/data';
+import { ACTIVITIES, companion, placeOf, type Booking } from '@/lib/data';
 import { span } from '@/lib/format';
 import { lapsed } from '@/lib/rules';
 import { useDemo, useNow } from '@/lib/store';
@@ -43,7 +43,7 @@ export function OutingList() {
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold text-pretty text-ink">{a.label} with {companion(b.companionId)?.name ?? 'your companion'}</span>
                       <span className="block text-sm text-muted">{span(b.startAt, b.hours)}</span>
-                      <span className="block truncate text-sm text-muted">{venue(b.venueId).name}</span>
+                      <span className="block truncate text-sm text-muted">{placeOf(b).name}</span>
                       <span className="mt-1.5 block"><StatusChip status={b.status} lapsed={lapsed(b, now)} /></span>
                     </span>
                   </Link>

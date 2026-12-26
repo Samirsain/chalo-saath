@@ -9,14 +9,14 @@ import './landing.css';
 // Each promise opens the answer that explains it
 const PROMISES: { icon: IconName; title: string; text: string; answer: string }[] = [
   { icon: 'id', title: 'Reviewed profiles', text: 'Every profile approved by our team', answer: 'q-checks' },
-  { icon: 'pin', title: 'Public places only', text: 'Approved cafes, walks and venues', answer: 'q-places' },
+  { icon: 'pin', title: 'Public places only', text: 'Parks, cafes, markets and sights', answer: 'q-places' },
   { icon: 'sos', title: 'SOS on every outing', text: 'One tap to call 112', answer: 'q-wrong' },
   { icon: 'wallet', title: 'Pay at the meetup', text: 'Nothing paid in advance', answer: 'q-cost' },
 ];
 
 const STEPS = [
   { img: '/images/how/step-1-choose-activity.webp', title: 'Choose an activity', text: 'Chai and conversation, a heritage walk, a plus-one for a wedding, shopping help or a gym partner.', alt: 'A young man on his phone choosing between activity icons: chai, shoes, shopping, gym and a marigold garland' },
-  { img: '/images/how/step-2-book-verified-companion.webp', title: 'Book a companion', text: 'Pick a time and an approved public venue. Nothing is paid now; your companion confirms within 6 hours.', alt: 'A phone showing a verified companion profile with a booking button' },
+  { img: '/images/how/step-2-book-verified-companion.webp', title: 'Book a companion', text: 'Pick a time and a public place on the map. Nothing is paid now; your companion confirms within 6 hours.', alt: 'A phone showing a verified companion profile with a booking button' },
   { img: '/images/how/step-3-meet-in-public.webp', title: 'Meet in a public place', text: 'Check in with a 4-digit start code. The outing ends on time, and you both rate it.', alt: 'Two people greeting each other with namaste outside a busy cafe' },
 ];
 
@@ -29,7 +29,7 @@ const SAFETY: [IconName, string][] = [
 
 const FAQ = [
   { id: 'q-dating', q: 'Is this a dating app?', a: 'No. Chalo Saath is for public, platonic outings only. Profiles never show relationship status, and any request for anything else ends the account.' },
-  { id: 'q-places', q: 'Where do outings happen?', a: 'Only at approved public venues in your city: cafes, parks in daylight, museums, malls, sports courts and event halls. Never homes, hotels or private places.' },
+  { id: 'q-places', q: 'Where do outings happen?', a: 'Only in public places in your city: parks, markets, monuments, cafes, malls, sports courts and event halls. You pick the place on a map, and your companion sees it before accepting. Never homes, hotels or private places.' },
   { id: 'q-checks', q: 'How are companions checked?', a: 'Our team reviews and approves every companion profile and its photos before it goes live, and everyone agrees to the Code of Conduct. ID and live selfie checks are being added.' },
   { id: 'q-cost', q: 'What does it cost?', a: 'Companions set their own hourly rate within a fixed range, usually ₹300 to ₹700. You see the full price before you book and pay it in person at the meetup, by UPI QR or cash. No fees for now.' },
   { id: 'q-cancel', q: 'What if I need to cancel?', a: 'Cancel in the app any time before the outing. Nothing is paid in advance, so there is nothing to refund. Please cancel early so your companion can plan.' },

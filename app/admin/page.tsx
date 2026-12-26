@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Badge, Empty } from '@/components/ui';
-import { ACTIVITIES, CITIES, STATUS_LABEL, type ActivityKey, type CityKey, type Status } from '@/lib/data';
+import { ACTIVITIES, CITIES, STATUS_LABEL, placeLine, placeOf, type ActivityKey, type CityKey, type Status } from '@/lib/data';
 import { adminDb, keyProblem } from '@/lib/admin-db';
 import { adminLogout, decideReport, resolveSos, reviewPhoto, setCompanionLive } from './actions';
 
@@ -31,7 +31,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
     db.from('sos_events').select('*').order('created_at', { ascending: false }),
     db.from('companions').select('id, name, city, dob, gender, activities, bio, live, user_id, outings, rating, created_at').order('created_at', { ascending: false }),
     db.from('customers').select('id, name, created_at'),
-    db.from('bookings').select('id, customer_id, companion_id, activity, start_at, hours, rate, status, created_at').order('created_at', { ascending: false }).limit(50),
+    db.from('bookings').select('id, customer_id, companion_id, activity, venue_id, place_name, place_area, place_lng, place_lat, start_at, hours, rate, status, created_at').order('created_at', { ascending: false }).limit(50),
     db.from('media').select('*').eq('status', 'in_review').order('created_at'),
   ]);
   const [{ data: reports }, { data: sos }, { data: comps }, { data: custs }, { data: bookings }, { data: photos }] = results;
@@ -121,7 +121,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
           {(bookings ?? []).length === 0 ? <Empty icon="calendar" title="No bookings yet" /> : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-muted"><tr>{['Booking', 'Customer', 'Companion', 'Activity', 'When', 'Amount', 'Status'].map(h => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}</tr></thead>
+                <thead className="text-muted"><tr>{['Booking', 'Customer', 'Companion', 'Activity', 'When', 'Where', 'Amount', 'Status'].map(h => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}</tr></thead>
                 <tbody className="divide-y divide-rule">
                   {((bookings ?? []) as Row[]).map(b => (
                     <tr key={b.id as string}>
@@ -130,6 +130,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
                       <td className="py-2 pr-4">{nameOf(b.companion_id)}</td>
                       <td className="py-2 pr-4">{ACTIVITIES[b.activity as ActivityKey]?.short ?? String(b.activity)}</td>
                       <td className="py-2 pr-4 whitespace-nowrap">{at(b.start_at)}</td>
+                      <td className="min-w-40 py-2 pr-4">{b.place_name ? <a className="link" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${b.place_lat},${b.place_lng}`}>{placeLine({ name: String(b.place_name), area: String(b.place_area ?? '') })}</a> : placeOf({ venueId: String(b.venue_id) }).name}</td>
                       <td className="py-2 pr-4 tabular-nums">₹{Number(b.rate) * Number(b.hours)}</td>
                       <td className="py-2 pr-4">{STATUS_LABEL[b.status as Status] ?? String(b.status)}</td>
                     </tr>

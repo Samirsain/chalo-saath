@@ -6,7 +6,7 @@ export type ActivityKey = 'cafe' | 'walk' | 'event' | 'shopping' | 'sports' | 'p
 export type CityKey = 'jaipur' | 'hanumangarh' | 'jodhpur' | 'udaipur' | 'chandigarh';
 
 export const ACTIVITIES: Record<ActivityKey, { label: string; short: string; blurb: string; venueKinds: string[]; art?: string; artAlt?: string }> = {
-  cafe: { label: 'Cafe and conversation', short: 'Cafe', blurb: 'Chai or coffee at a busy, approved cafe.', art: '/images/activities/cafe-and-conversation.webp', artAlt: 'Two friends laughing over cutting chai and samosas at an outdoor cafe in Jaipur', venueKinds: ['Cafe', 'Mall'] },
+  cafe: { label: 'Cafe and conversation', short: 'Cafe', blurb: 'Chai or coffee at a busy cafe.', art: '/images/activities/cafe-and-conversation.webp', artAlt: 'Two friends laughing over cutting chai and samosas at an outdoor cafe in Jaipur', venueKinds: ['Cafe', 'Mall'] },
   walk: { label: 'City walk', short: 'City walk', blurb: 'Heritage walks, gates, museums and markets in daylight.', art: '/images/activities/city-walk.webp', artAlt: 'Two friends on a heritage walk through Jaipur’s pink-sandstone bazaar, one pointing out a carved balcony', venueKinds: ['Monument', 'Museum', 'Park', 'Market'] },
   event: { label: 'Event plus-one', short: 'Event plus-one', blurb: 'A polite plus-one for a wedding, office party or college event.', art: '/images/activities/event-plus-one.webp', artAlt: 'A young man greeting a family with namaste at a wedding lawn decorated with marigold garlands', venueKinds: ['Event hall'] },
   shopping: { label: 'Shopping help', short: 'Shopping', blurb: 'A local who knows the bazaars and fair prices.', art: '/images/activities/shopping-help.webp', artAlt: 'Two friends choosing an embroidered kurta at a Jaipur bazaar stall while the shopkeeper smiles', venueKinds: ['Market', 'Mall'] },
@@ -25,25 +25,38 @@ export const CITIES: Record<CityKey, { name: string; status: 'live' | 'pilot' | 
 export const LANGUAGES = ['Hindi', 'English', 'Rajasthani', 'Marwari', 'Punjabi', 'Urdu'];
 export const RATE_RANGE = { min: 250, max: 1500 };
 
-export type Venue = { id: string; city: CityKey; name: string; kind: string; area: string; hours: [number, number]; partner?: boolean };
-// Public landmarks are real places; cafes, gym and event lawns are fictional. "Safe Venue partner" only marks fictional ones.
+export type LngLat = [number, number]; // longitude first, as map libraries expect
+export type Venue = { id: string; city: CityKey; name: string; kind: string; area: string; hours: [number, number]; partner?: boolean; at?: LngLat };
+// Public landmarks are real places with their position (`at`, from OpenStreetMap) and are suggested when booking.
+// Cafes, gym and event lawns are fictional: they have no position, so they only appear in the sample bookings.
 export const VENUES: Venue[] = [
-  { id: 'v-albert', city: 'jaipur', name: 'Albert Hall Museum', kind: 'Museum', area: 'Ram Niwas Garden', hours: [9, 17] },
-  { id: 'v-patrika', city: 'jaipur', name: 'Patrika Gate, Jawahar Circle', kind: 'Monument', area: 'Jawahar Circle', hours: [8, 19] },
-  { id: 'v-central', city: 'jaipur', name: 'Central Park, main gate', kind: 'Park', area: 'C-Scheme', hours: [8, 18] },
-  { id: 'v-amer', city: 'jaipur', name: 'Amer Fort, main courtyard', kind: 'Monument', area: 'Amer', hours: [9, 17] },
-  { id: 'v-johari', city: 'jaipur', name: 'Johari Bazaar', kind: 'Market', area: 'Walled City', hours: [10, 20] },
+  { id: 'v-albert', city: 'jaipur', name: 'Albert Hall Museum', kind: 'Museum', area: 'Ram Niwas Garden', hours: [9, 17], at: [75.8195, 26.91169] },
+  { id: 'v-patrika', city: 'jaipur', name: 'Patrika Gate, Jawahar Circle', kind: 'Monument', area: 'Jawahar Circle', hours: [8, 19], at: [75.80138, 26.8415] },
+  { id: 'v-central', city: 'jaipur', name: 'Central Park, main gate', kind: 'Park', area: 'C-Scheme', hours: [8, 18], at: [75.80993, 26.90439] },
+  { id: 'v-amer', city: 'jaipur', name: 'Amer Fort, main courtyard', kind: 'Monument', area: 'Amer', hours: [9, 17], at: [75.85008, 26.98607] },
+  { id: 'v-hawa', city: 'jaipur', name: 'Hawa Mahal', kind: 'Monument', area: 'Badi Choupad', hours: [9, 17], at: [75.82687, 26.92393] },
+  { id: 'v-jalmahal', city: 'jaipur', name: 'Jal Mahal lakefront', kind: 'Monument', area: 'Amer Road', hours: [8, 19], at: [75.8432, 26.9535] },
+  { id: 'v-sisodia', city: 'jaipur', name: 'Sisodia Rani Garden', kind: 'Park', area: 'Agra Road', hours: [8, 17], at: [75.85948, 26.89935] },
+  { id: 'v-johari', city: 'jaipur', name: 'Johari Bazaar', kind: 'Market', area: 'Walled City', hours: [10, 20], at: [75.82473, 26.91546] },
   { id: 'v-gulmohar', city: 'jaipur', name: 'Gulmohar Café', kind: 'Cafe', area: 'C-Scheme', hours: [9, 22], partner: true },
   { id: 'v-kitab', city: 'jaipur', name: 'Kitab Ghar Book Café', kind: 'Cafe', area: 'Malviya Nagar', hours: [10, 21], partner: true },
-  { id: 'v-wtp', city: 'jaipur', name: 'World Trade Park, food court', kind: 'Mall', area: 'Malviya Nagar', hours: [10, 22] },
-  { id: 'v-sms', city: 'jaipur', name: 'SMS Stadium, public courts', kind: 'Sports', area: 'Tonk Road', hours: [8, 20] },
+  { id: 'v-wtp', city: 'jaipur', name: 'World Trade Park, food court', kind: 'Mall', area: 'Malviya Nagar', hours: [10, 22], at: [75.80495, 26.85345] },
+  { id: 'v-sms', city: 'jaipur', name: 'SMS Stadium, public courts', kind: 'Sports', area: 'Tonk Road', hours: [8, 20], at: [75.80323, 26.89399] },
   { id: 'v-fitzone', city: 'jaipur', name: 'FitZone Gym', kind: 'Gym', area: 'Vaishali Nagar', hours: [8, 21], partner: true },
   { id: 'v-shree', city: 'jaipur', name: 'Shree Vatika Lawns', kind: 'Event hall', area: 'Ajmer Road', hours: [8, 22] },
-  { id: 'v-bhatner', city: 'hanumangarh', name: 'Bhatner Fort', kind: 'Monument', area: 'Hanumangarh Town', hours: [9, 17] },
+  { id: 'v-bhatner', city: 'hanumangarh', name: 'Bhatner Fort', kind: 'Monument', area: 'Hanumangarh Town', hours: [9, 17], at: [74.32552, 29.58609] },
   { id: 'v-ghaggar', city: 'hanumangarh', name: 'Ghaggar View Café', kind: 'Cafe', area: 'Junction', hours: [9, 21], partner: true },
-  { id: 'v-nehru', city: 'hanumangarh', name: 'Nehru Park', kind: 'Park', area: 'Junction', hours: [8, 18] },
+  { id: 'v-nehru', city: 'hanumangarh', name: 'Nehru Park', kind: 'Park', area: 'Hanumangarh Town', hours: [8, 18], at: [74.32958, 29.57709] },
 ];
-export const venue = (id: string) => VENUES.find(v => v.id === id)!;
+
+/** A public place on the map. `venueId` when it is one of our suggestions. */
+export type Spot = { name: string; area: string; at: LngLat; venueId?: string };
+/** Where an outing meets: one of our suggested venues, or the public place the customer put on the map. */
+export function placeOf(b: Pick<Booking, 'venueId' | 'place'>): { name: string; area: string; kind?: string; at?: LngLat } {
+  return VENUES.find(v => v.id === b.venueId) ?? b.place ?? { name: 'Meeting place', area: '' };
+}
+/** "Central Park, C-Scheme", without repeating the area when the name already says it. */
+export const placeLine = (p: { name: string; area: string }) => (!p.area || p.name.includes(p.area) ? p.name : `${p.name}, ${p.area}`);
 
 export type Review = { by: string; stars: number; tags: string[]; text: string; when: string };
 export type Companion = {
@@ -55,7 +68,7 @@ export type Companion = {
   photo?: string; // approved profile picture
   paused?: boolean; // switched off new requests
   minOutings?: number; // accepts customers with at least this many completed outings
-  venueIds?: string[]; // accepts only these venues; all approved ones when missing
+  venueIds?: string[]; // meets only at these suggested venues; any public place when missing
   posts?: { url: string; caption: string | null; at: number }[]; // approved posts, newest first
 };
 
@@ -125,7 +138,8 @@ export function register(cs: Companion[], us: Customer[]) {
 }
 
 export type Booking = {
-  id: string; customerId: string; companionId: string; activity: ActivityKey; venueId: string;
+  id: string; customerId: string; companionId: string; activity: ActivityKey;
+  venueId?: string; place?: Spot; note?: string; // a suggested venue or the customer's own place, and where exactly to meet
   startAt: number; hours: number; rate: number; status: Status; startCode: string; createdAt: number;
   refund?: number; ratedByCustomer?: number; ratedByCompanion?: number; risk?: string[]; holdReason?: string;
 };
@@ -161,7 +175,7 @@ export type State = {
 
 export function seedState(now = Date.now()): State {
   const t = (days: number, hour: number, min = 0) => atIST(days, hour, min, now);
-  const b = (o: Partial<Booking> & Pick<Booking, 'id' | 'customerId' | 'companionId' | 'activity' | 'venueId' | 'startAt' | 'hours' | 'rate' | 'status'>): Booking =>
+  const b = (o: Partial<Booking> & Pick<Booking, 'id' | 'customerId' | 'companionId' | 'activity' | 'startAt' | 'hours' | 'rate' | 'status'>): Booking =>
     ({ startCode: String(1000 + ((o.id.charCodeAt(2) * 7919) % 9000)), createdAt: o.startAt - 3 * 864e5, ...o });
   const rohan = companion(ME_COMPANION)!;
   return {
@@ -170,13 +184,13 @@ export function seedState(now = Date.now()): State {
     verified: true,
     emergency: { name: 'Ritu (sister)', phone: '+91 98xxxxxx21' },
     bookings: [
-      b({ id: 'b-101', customerId: ME_CUSTOMER, companionId: 'c-kavya', activity: 'walk', venueId: 'v-patrika', startAt: t(1, 10), hours: 2, rate: 450, status: 'accepted', startCode: '4821' }),
+      b({ id: 'b-101', customerId: ME_CUSTOMER, companionId: 'c-kavya', activity: 'walk', venueId: 'v-patrika', note: 'Under the main arch, on the garden side. I’ll be in a blue kurta.', startAt: t(1, 10), hours: 2, rate: 450, status: 'accepted', startCode: '4821' }),
       b({ id: 'b-102', customerId: ME_CUSTOMER, companionId: 'c-rohan', activity: 'sports', venueId: 'v-sms', startAt: t(3, 18), hours: 1, rate: 350, status: 'requested', createdAt: now - 40 * 6e4 }),
       b({ id: 'b-090', customerId: ME_CUSTOMER, companionId: 'c-meher', activity: 'practice', venueId: 'v-kitab', startAt: t(-1, 16), hours: 2, rate: 600, status: 'completed' }),
       b({ id: 'b-080', customerId: ME_CUSTOMER, companionId: 'c-imran', activity: 'shopping', venueId: 'v-johari', startAt: t(-9, 11), hours: 2, rate: 450, status: 'refunded', refund: 100 }),
       b({ id: 'b-070', customerId: ME_CUSTOMER, companionId: 'c-sunita', activity: 'cafe', venueId: 'v-gulmohar', startAt: t(-20, 11), hours: 1, rate: 350, status: 'paid_out', ratedByCustomer: 5 }),
       // Rohan's side
-      b({ id: 'b-201', customerId: 'u-kunal', companionId: 'c-rohan', activity: 'sports', venueId: 'v-fitzone', startAt: t(2, 19), hours: 1, rate: 350, status: 'requested', createdAt: now - 2 * 36e5 }),
+      b({ id: 'b-201', customerId: 'u-kunal', companionId: 'c-rohan', activity: 'sports', place: { name: 'Jawahar Circle Garden, gate 3', area: 'JLN Road, Jaipur', at: [75.80092, 26.83978] }, note: 'Next to the open-air gym. Easy parking on the service road.', startAt: t(2, 19), hours: 1, rate: 350, status: 'requested', createdAt: now - 2 * 36e5 }),
       b({ id: 'b-202', customerId: 'u-meera', companionId: 'c-rohan', activity: 'event', venueId: 'v-shree', startAt: t(4, 18), hours: 3, rate: 600, status: 'requested', createdAt: now - 4.5 * 36e5, risk: ['New account (1 day old)', 'No completed outings yet'] }),
       b({ id: 'b-203', customerId: 'u-dev', companionId: 'c-rohan', activity: 'walk', venueId: 'v-central', startAt: t(0, 17), hours: 1, rate: rohan.activities.walk!, status: 'accepted' }),
       b({ id: 'b-190', customerId: 'u-kunal', companionId: 'c-rohan', activity: 'sports', venueId: 'v-sms', startAt: t(-2, 18), hours: 1, rate: 350, status: 'paid_out', ratedByCustomer: 5 }),

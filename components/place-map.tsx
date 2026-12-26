@@ -1,0 +1,134 @@
+'use client';
+// The moving map. The engine is heavy, so screens reach this file only through PlaceMap in place.tsx, which loads it when a map is shown.
+// Map pictures: OpenFreeMap (OpenStreetMap data, no key). The pin stays in the middle and the map moves under it.
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { AttributionControl, Map as Engine, Marker, setWorkerUrl } from 'maplibre-gl';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { LngLat } from '@/lib/data';
+import { km } from '@/lib/rules';
+import { Icon } from './icons';
+import { MapFailed } from './place';
+
+setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
+
+const EXACT = 14; // zoomed out further than this, the pin can't point at one place
+const CLOSE = 16.2;
+const SAME = 0.008; // 8 metres
+
+export type MapProps = {
+  centre: LngLat; // where the map opens when there is no meeting point yet
+  at?: LngLat; // the meeting point; the map flies there when it changes
+  pins?: { id: string; name: string; at: LngLat }[];
+  onPin?: (id: string) => void;
+  onMove?: (at: LngLat | null) => void; // makes the map movable; null while it is too far out to mean one place
+  label: string;
+};
+
+export default function PlaceMap({ centre, at, pins, onPin, onMove, label }: MapProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const engine = useRef<Engine | null>(null);
+  const quiet = useRef(false); // true while one flight is cut short by the next
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [near, setNear] = useState(false);
+
+  const settled = useEffectEvent((m: Engine) => {
+    if (quiet.current || !onMove) return;
+    const { lng, lat } = m.getCenter();
+    const here: LngLat = [+lng.toFixed(5), +lat.toFixed(5)];
+    if (at && km(here, at) < SAME) return;
+    onMove(m.getZoom() < EXACT ? null : here);
+  });
+  const fly = (m: Engine, to: LngLat) => {
+    quiet.current = true; m.stop(); quiet.current = false;
+    m.flyTo({ center: to, zoom: Math.max(m.getZoom(), CLOSE), pitch: 48, curve: 1.5, duration: 1700 });
+  };
+  const start = useEffectEvent((el: HTMLDivElement) => new Engine({
+    container: el, style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: at ?? centre, zoom: at ? CLOSE - 0.6 : 10, pitch: at ? 48 : 0, minZoom: 9, maxZoom: 19,
+    maxBounds: [[centre[0] - 0.6, centre[1] - 0.6], [centre[0] + 0.6, centre[1] + 0.6]],
+    // Zooming keeps the middle still, so it never slides the pin off its place.
+    interactive: !!onMove, scrollZoom: { around: 'center' }, touchZoomRotate: { around: 'center' }, dragRotate: false, touchPitch: false,
+    attributionControl: false, locale: { 'Map.Title': label },
+  }));
+  const opened = useEffectEvent((m: Engine) => { if (!at) m.easeTo({ zoom: 11.6, duration: 1400 }); });
+
+  useEffect(() => {
+    let m: Engine;
+    try { m = start(box.current!); } catch { queueMicrotask(() => setFailed(true)); return; } // no WebGL on this phone
+    engine.current = m;
+    let styled = false;
+    m.touchZoomRotate.disableRotation();
+    m.addControl(new AttributionControl({ compact: true }), 'bottom-left');
+    m.on('style.load', () => { styled = true; m.setPaintProperty('background', 'background-color', '#fbf3ea'); });
+    m.on('error', () => { if (!styled) setFailed(true); }); // later errors are single missing tiles
+    m.on('load', () => {
+      if (!m.dragPan.isEnabled()) box.current?.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'); // small still maps show the credits behind the "i"
+      setReady(true); opened(m);
+    });
+    m.on('movestart', () => setMoving(true));
+    m.on('move', () => setNear(m.getZoom() >= EXACT));
+    m.on('moveend', () => { setMoving(false); settled(m); });
+    m.on('click', e => {
+      if (!m.dragPan.isEnabled() || !styled) return; // nothing to aim at yet
+      const { x, y } = e.point;
+      // A tap on a named place lands on the place itself.
+      const named = m.queryRenderedFeatures([[x - 16, y - 16], [x + 16, y + 16]]).find(f => f.layer.id.startsWith('poi') && f.geometry.type === 'Point');
+      fly(m, named?.geometry.type === 'Point' ? named.geometry.coordinates as LngLat : [e.lngLat.lng, e.lngLat.lat]);
+    });
+    return () => { engine.current = null; m.remove(); };
+  }, []);
+
+  const [lng, lat] = at ?? [];
+  useEffect(() => {
+    const m = engine.current;
+    if (!m || lng === undefined || lat === undefined) return;
+    const c = m.getCenter();
+    if (m.isMoving() || km([c.lng, c.lat], [lng, lat]) >= SAME) fly(m, [lng, lat]);
+  }, [lng, lat]);
+
+  const tapped = useEffectEvent((id: string) => onPin?.(id));
+  const shown = JSON.stringify(pins ?? []);
+  useEffect(() => {
+    const m = engine.current;
+    if (!m || !ready) return;
+    const marks = (JSON.parse(shown) as NonNullable<MapProps['pins']>).map((p, i) => {
+      const el = document.createElement('div');
+      el.className = 'group cursor-pointer p-1.5';
+      el.innerHTML = '<span class="pop block size-7 rounded-full rounded-br-none border-2 border-surface bg-teal shadow-[0_2px_6px_oklch(23%_0.03_190/0.35)] transition-colors group-hover:bg-teal-700" style="rotate:45deg"><span class="m-auto mt-[7px] block size-2.5 rounded-full bg-surface"></span></span>';
+      (el.firstChild as HTMLElement).style.animationDelay = `${500 + i * 70}ms`;
+      el.title = p.name;
+      el.addEventListener('click', e => { e.stopPropagation(); tapped(p.id); });
+      const mark = new Marker({ element: el, anchor: 'bottom' }).setLngLat(p.at).addTo(m);
+      el.setAttribute('aria-hidden', 'true'); // the same places are buttons under the map
+      return mark;
+    });
+    return () => marks.forEach(k => k.remove());
+  }, [shown, ready]);
+
+  if (failed) return <MapFailed />;
+  const pinned = near || !!at;
+  return (
+    <div className="absolute inset-0 isolate overflow-clip bg-paper-2">
+      {/* The engine adds its own classes to the inner box, so its className must never change. */}
+      <div className={`size-full transition-opacity duration-(--dur-long) ${ready ? '' : 'opacity-0'}`}><div ref={box} className="size-full" /></div>
+      {pinned && (
+        <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 z-10">
+          {!moving && at && <span key={at.join()} className="absolute -top-5 -left-5 size-10 animate-[ripple_900ms_var(--ease-out)_both] rounded-full border-2 border-marigold" />}
+          <span className={`absolute -top-1 -left-2 h-2 w-4 rounded-full bg-ink/35 blur-[2px] transition-[scale,opacity] duration-(--dur-short) ${moving ? 'scale-60 opacity-50' : ''}`} />
+          <svg viewBox="0 0 40 50" className={`absolute -top-[50px] -left-5 h-[50px] w-10 drop-shadow-md ${moving ? '-translate-y-4 transition-transform duration-(--dur-short) ease-out' : 'transition-transform duration-600 ease-spring'}`}>
+            <path d="M20 49S3 32 3 19.5a17 17 0 0 1 34 0C37 32 20 49 20 49z" className="fill-marigold stroke-surface" strokeWidth="2.5" />
+            <circle cx="20" cy="19.5" r="6.5" className="fill-surface" />
+          </svg>
+        </div>
+      )}
+      {onMove && (
+        <div className="absolute right-3 bottom-3 z-10 grid overflow-hidden rounded-xl border border-rule bg-surface">
+          <button type="button" aria-label="Zoom in" className="grid size-11 place-items-center text-ink hover:bg-paper-2 focus-visible:-outline-offset-2" onClick={() => engine.current?.zoomIn()}><Icon name="plus" /></button>
+          <button type="button" aria-label="Zoom out" className="grid size-11 place-items-center border-t border-rule text-ink hover:bg-paper-2 focus-visible:-outline-offset-2" onClick={() => engine.current?.zoomOut()}><Icon name="minus" /></button>
+        </div>
+      )}
+    </div>
+  );
+}

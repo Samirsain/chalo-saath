@@ -23,7 +23,7 @@ out.push(`insert into public.customers (id, name, verified, rating, outings, cre
     text(u.id === ME_CUSTOMER ? s.emergency?.name : null), text(u.id === ME_CUSTOMER ? s.emergency?.phone : null))).join(',\n')}\non conflict (id) do nothing;`);
 
 out.push(`insert into public.bookings (id, customer_id, companion_id, activity, venue_id, start_at, hours, rate, status, start_code, created_at, refund, rated_by_customer, rated_by_companion, risk, hold_reason) values\n${s.bookings.map(b =>
-  row(text(b.id), text(b.customerId), text(b.companionId), text(b.activity), text(b.venueId), ts(b.startAt), num(b.hours), num(b.rate), text(b.status), text(b.startCode), ts(b.createdAt),
+  row(text(b.id), text(b.customerId), text(b.companionId), text(b.activity), text(b.venueId ?? 'v-central'), ts(b.startAt), num(b.hours), num(b.rate), text(b.status), text(b.startCode), ts(b.createdAt),
     num(b.refund), num(b.ratedByCustomer), num(b.ratedByCompanion), arr(b.risk), text(b.holdReason))).join(',\n')}\non conflict (id) do nothing;`);
 
 for (const m of s.messages) {
